@@ -1,242 +1,390 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, AnimatePresence, type Variants } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion'
 import {
-  PawPrint,
-  ShieldCheck,
-  Activity,
-  Zap,
-  Check,
   ArrowRight,
+  CalendarDays,
+  Check,
+  Copy,
   ExternalLink,
-  Server,
-  Database,
-  Lock,
+  FileSignature,
+  Menu,
   Moon,
+  PawPrint,
   Sun,
   Syringe,
-  FileSignature,
-  Sparkles,
-  ChevronRight,
-  Menu,
   X,
-  Cpu,
-  Workflow,
-  Heart,
-  QrCode,
-  CheckCircle,
-  Copy,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 
-// ─── FRAMER MOTION VARIANTS ──────────────────────────────────────────────────
-const fadeIn: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i: number = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.6, delay: i * 0.1, ease: 'easeOut' },
-  }),
+/*
+ * Landing page — refinamento dentro da identidade "The Clinical Sanctuary".
+ * Superfícies planas (borda OU sombra, nunca os dois), teal cirúrgico,
+ * sem enfeite decorativo. Motion curta com
+ * ease-out forte e press feedback, respeitando prefers-reduced-motion.
+ */
+
+const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1]
+
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+
+const pressable = `transition-[transform,background-color,border-color,color] duration-150 [transition-timing-function:cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] ${focusRing}`
+
+const btnPrimary = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 ${pressable}`
+const btnSecondary = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:border-primary/50 hover:text-primary ${pressable}`
+const navLink = `inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground ${focusRing}`
+
+function useRiseVariants(): Variants {
+  const reduceMotion = useReducedMotion()
+  return {
+    hidden: { opacity: 0, y: reduceMotion ? 0 : 16 },
+    visible: (delay: number = 0) => ({
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: reduceMotion ? 0.01 : 0.36,
+        delay: reduceMotion ? 0 : delay,
+        ease: EASE_OUT,
+      },
+    }),
+  }
 }
+
+function Rise({
+  children,
+  className,
+  delay = 0,
+  asListItem = false,
+}: {
+  children: ReactNode
+  className?: string
+  delay?: number
+  asListItem?: boolean
+}) {
+  const variants = useRiseVariants()
+  const Component = asListItem ? motion.li : motion.div
+  return (
+    <Component
+      className={className}
+      variants={variants}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, margin: '-80px' }}
+      custom={delay}
+    >
+      {children}
+    </Component>
+  )
+}
+
+const trustItems = [
+  {
+    title: 'Prontuário unificado',
+    detail: 'Consultas, exames, peso e vacinas no mesmo histórico.',
+  },
+  {
+    title: 'Lembretes automáticos',
+    detail: 'Vacinas e retornos avisados sem depender da memória da equipe.',
+  },
+  {
+    title: 'Aceite digital do tutor',
+    detail: 'Termos assinados online, com registro de quem assinou e quando.',
+  },
+  {
+    title: 'Acesso por perfil',
+    detail: 'Recepção, equipe clínica, gestão e tutor veem o que precisam.',
+  },
+]
+
+const features = [
+  {
+    title: 'Prontuário que conta a história do paciente',
+    description:
+      'Cada atendimento entra numa linha do tempo única: consultas, procedimentos, exames, histórico de peso e alertas de alergia em destaque. Quem atende encontra o contexto em segundos, sem caçar ficha em três lugares.',
+    points: ['Alertas de alergia com cor e texto', 'Prescrições com QR Code de validação'],
+  },
+  {
+    title: 'Agenda do dia sem ruído',
+    description:
+      'Consultas, retornos e procedimentos organizados por dia e por profissional, para a recepção enxergar a fila real da clínica e remarcar sem perder o histórico do paciente.',
+    points: ['Visão diária e semanal', 'Remarcação mantendo o vínculo com o prontuário'],
+  },
+  {
+    title: 'Vacinas e lembretes que se cuidam sozinhos',
+    description:
+      'O sistema calcula as próximas doses e avisa o tutor antes do vencimento. A equipe só acompanha quem confirmou e quem precisa de um segundo contato.',
+    points: ['Protocolos vacinais configuráveis', 'Avisos antes do vencimento da dose'],
+  },
+  {
+    title: 'Aceite digital, sem papel na recepção',
+    description:
+      'Termos de consentimento e internação são enviados ao tutor, que lê e assina pelo celular. A clínica guarda o documento com trilha de auditoria completa.',
+    points: ['Assinatura pelo celular do tutor', 'Registro de data, hora e origem da assinatura'],
+  },
+  {
+    title: 'Cada clínica no seu espaço',
+    description:
+      'Os dados de uma clínica nunca se misturam com os de outra. Perfis de acesso separam o que recepção, veterinários, gestão e tutores podem ver e fazer.',
+    points: ['Isolamento de dados entre clínicas', 'Perfis para equipe, gestão e tutor'],
+  },
+  {
+    title: 'Números para decidir, não para enfeitar',
+    description:
+      'Atendimentos, pacientes ativos e movimentação da clínica em relatórios diretos, para o gestor entender a operação sem montar planilha no fim do mês.',
+    points: ['Painel de indicadores da operação', 'Histórico para comparar períodos'],
+  },
+]
+
+const daySteps = [
+  {
+    title: 'A consulta é agendada',
+    detail: 'A recepção marca o horário e o paciente já entra na fila do dia.',
+  },
+  {
+    title: 'O atendimento vai para o prontuário',
+    detail: 'Evolução, prescrição e vacinas registradas durante a consulta.',
+  },
+  {
+    title: 'O tutor recebe os lembretes',
+    detail: 'Retorno e próxima dose avisados automaticamente, sem ligação manual.',
+  },
+  {
+    title: 'O tutor acompanha e assina',
+    detail: 'Documentos e termos resolvidos pelo portal, sem voltar à clínica.',
+  },
+]
+
+const plans = [
+  {
+    name: 'Starter',
+    description: 'Para consultórios veterinários autônomos e atendimentos individuais.',
+    price: 'R$ 99',
+    period: '/mês',
+    featured: false,
+    cta: 'Começar no Starter',
+    items: [
+      <>Até <strong className="font-semibold text-foreground">3 membros</strong> de equipe</>,
+      <>Até <strong className="font-semibold text-foreground">150 notificações</strong>/mês</>,
+      <><strong className="font-semibold text-foreground">1 GB</strong> de armazenamento clínico</>,
+      <>Prontuário eletrônico completo</>,
+      <>Agenda diária e semanal</>,
+    ],
+  },
+  {
+    name: 'Professional',
+    description: 'Para clínicas com equipe médica estruturada e alto fluxo diário.',
+    price: 'R$ 199',
+    period: '/mês',
+    featured: true,
+    cta: 'Assinar Professional',
+    items: [
+      <>Até <strong className="font-semibold text-foreground">10 membros</strong> de equipe</>,
+      <>Até <strong className="font-semibold text-foreground">1.000 notificações</strong>/mês</>,
+      <><strong className="font-semibold text-foreground">10 GB</strong> de armazenamento clínico</>,
+      <><strong className="font-semibold text-foreground">Aceite &amp; Assinatura Digital</strong> do Tutor</>,
+      <>Lembretes automáticos por E-mail</>,
+      <>Painel de Analytics &amp; Métricas</>,
+    ],
+  },
+  {
+    name: 'Enterprise',
+    description: 'Para redes hospitalares 24h e operações com múltiplas unidades.',
+    price: 'Personalizado',
+    period: null,
+    featured: false,
+    cta: 'Falar com Especialista',
+    items: [
+      <>Membros de equipe <strong className="font-semibold text-foreground">ilimitados</strong></>,
+      <>Notificações e automações ilimitadas</>,
+      <><strong className="font-semibold text-foreground">100 GB+</strong> de armazenamento dedicado</>,
+      <>Suporte prioritário 24/7 com SLA</>,
+      <>Múltiplas unidades integradas</>,
+    ],
+  },
+]
+
+const demoAccounts = [
+  {
+    role: 'Admin da Clínica',
+    detail: 'Agenda, prontuários, pacientes e equipe de uma clínica.',
+    email: 'admin@alfa.com',
+  },
+  {
+    role: 'SuperAdmin',
+    detail: 'Visão global da plataforma e das clínicas cadastradas.',
+    email: 'superadmin@vetos.ai',
+  },
+]
+
+const DEMO_PASSWORD = 'Senha123!'
 
 export function LandingPage() {
   const { isAuthenticated, user } = useAuth()
   const { theme, toggleTheme } = useTheme()
+  const reduceMotion = useReducedMotion()
+  const rise = useRiseVariants()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [copiedEmail, setCopiedEmail] = useState<string | null>(null)
+  const [copied, setCopied] = useState<string | null>(null)
+  const copyTimer = useRef<number | null>(null)
 
   const dashboardUrl = user?.role === 'SUPERADMIN' ? '/super-admin/dashboard' : '/dashboard'
 
-  const copyCredential = (text: string) => {
-    navigator.clipboard.writeText(text)
-    setCopiedEmail(text)
-    setTimeout(() => setCopiedEmail(null), 2000)
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current) window.clearTimeout(copyTimer.current)
+    }
+  }, [])
+
+  const copyValue = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value)
+    } catch {
+      // Sem acesso à área de transferência, o valor continua visível para copiar à mão.
+    }
+    setCopied(key)
+    if (copyTimer.current) window.clearTimeout(copyTimer.current)
+    copyTimer.current = window.setTimeout(() => setCopied(null), 2400)
   }
 
+  const copiedMessage =
+    copied === 'password'
+      ? 'Senha da demonstração copiada.'
+      : copied
+        ? `E-mail ${copied} copiado.`
+        : null
+
   return (
-    <div className="relative min-h-screen bg-background text-foreground selection:bg-primary/25 selection:text-primary transition-colors duration-300 overflow-x-hidden font-sans">
-      {/* ─── 1. NAVBAR (GLASSMORPHISM) ──────────────────────────────────────── */}
-      <motion.header
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5 }}
-        className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/75 backdrop-blur-xl transition-all duration-300"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-primary to-teal-400 text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/25 group-hover:scale-105 transition-transform duration-300">
-              <PawPrint className="h-6 w-6" strokeWidth={1.5} />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-heading font-extrabold text-xl tracking-tight text-foreground">VetOS</span>
-                <span className="font-mono font-semibold text-xs text-primary">
-                  AI
-                </span>
-              </div>
-              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider hidden sm:block">
-                The Clinical Sanctuary
-              </p>
-            </div>
+    <div className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground selection:bg-primary/25 selection:text-foreground">
+      {/* ─── Header ─────────────────────────────────────────────────────── */}
+      <header className="sticky top-0 z-50 border-b border-border bg-background">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <Link to="/" className={`flex items-center gap-2.5 rounded-lg ${focusRing}`} aria-label="VetOS AI — início">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <PawPrint className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <span className="leading-tight">
+              <span className="block font-heading text-lg font-bold tracking-[-0.02em]">
+                VetOS <span className="text-primary">AI</span>
+              </span>
+              <span className="hidden text-xs text-muted-foreground sm:block">
+                Gestão clínica veterinária
+              </span>
+            </span>
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-muted-foreground">
-            <a href="#recursos" className="hover:text-foreground hover:text-primary transition-colors">
-              Recursos
-            </a>
-            <a href="#mockup-3d" className="hover:text-foreground hover:text-primary transition-colors">
-              Interface Clínica
-            </a>
-            <a href="#arquitetura" className="hover:text-foreground hover:text-primary transition-colors">
-              Arquitetura
-            </a>
-            <a href="#planos" className="hover:text-foreground hover:text-primary transition-colors">
-              Planos
-            </a>
-            <Link
-              to="/tutor/login"
-              className="hover:text-foreground hover:text-primary transition-colors"
-            >
-              Portal do Tutor
-            </Link>
+          <nav className="hidden items-center gap-7 lg:flex" aria-label="Navegação principal">
+            <a href="#recursos" className={navLink}>Recursos</a>
+            <a href="#como-funciona" className={navLink}>Como funciona</a>
+            <a href="#planos" className={navLink}>Planos</a>
+            <a href="#demonstracao" className={navLink}>Demonstração</a>
+            <Link to="/tutor/login" className={navLink}>Portal do Tutor</Link>
           </nav>
 
-          {/* Action Buttons */}
-          <div className="hidden md:flex items-center gap-3">
-            <motion.button
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.92 }}
+          <div className="hidden items-center gap-2 lg:flex">
+            <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-xl border border-border/80 text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors shadow-sm"
-              title={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-              aria-label="Alternar tema"
+              className={`flex h-11 w-11 items-center justify-center rounded-lg border border-border text-muted-foreground hover:border-primary/50 hover:text-foreground ${pressable}`}
+              aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
-            </motion.button>
-
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
             {isAuthenticated ? (
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                <Link
-                  to={dashboardUrl}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-teal-500 text-primary-foreground text-sm font-semibold shadow-md shadow-primary/20 hover:shadow-primary/35 transition-all"
-                >
-                  Acessar Dashboard
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                </Link>
-              </motion.div>
+              <Link to={dashboardUrl} className={btnPrimary}>
+                Acessar o painel
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
             ) : (
               <>
-                <Link
-                  to="/login"
-                  className="px-3.5 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors"
-                >
-                  Entrar
-                </Link>
-                <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-                  <Link
-                    to="/register"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold shadow-md shadow-primary/20 hover:bg-primary/90 transition-all"
-                  >
-                    Criar Conta
-                    <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-                  </Link>
-                </motion.div>
+                <Link to="/login" className={`${navLink} px-3`}>Entrar</Link>
+                <Link to="/register" className={btnPrimary}>Criar conta</Link>
               </>
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex md:hidden items-center gap-2">
+          <div className="flex items-center gap-2 lg:hidden">
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg border border-border text-muted-foreground hover:text-foreground"
-              aria-label="Alternar tema"
+              className={`flex h-11 w-11 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground ${pressable}`}
+              aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
             </button>
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg border border-border text-muted-foreground hover:text-foreground"
-              aria-label="Menu"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className={`flex h-11 w-11 items-center justify-center rounded-lg border border-border text-foreground ${pressable}`}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="menu-mobile"
+              aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? (
+                <X className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
 
-        {/* Mobile Dropdown */}
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {mobileMenuOpen && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="md:hidden border-b border-border bg-card/95 backdrop-blur-xl px-4 pt-3 pb-5 space-y-3"
+              id="menu-mobile"
+              initial={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
+              transition={{ duration: reduceMotion ? 0.01 : 0.18, ease: EASE_OUT }}
+              className="border-t border-border bg-background px-4 pb-5 pt-2 sm:px-6 lg:hidden"
             >
-              <nav className="flex flex-col gap-2 text-sm font-medium text-muted-foreground">
-                <a
-                  href="#recursos"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-2 py-2 rounded-lg hover:bg-secondary hover:text-foreground"
-                >
-                  Recursos
-                </a>
-                <a
-                  href="#mockup-3d"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-2 py-2 rounded-lg hover:bg-secondary hover:text-foreground"
-                >
-                  Interface Clínica
-                </a>
-                <a
-                  href="#arquitetura"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-2 py-2 rounded-lg hover:bg-secondary hover:text-foreground"
-                >
-                  Arquitetura
-                </a>
-                <a
-                  href="#planos"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-2 py-2 rounded-lg hover:bg-secondary hover:text-foreground"
-                >
-                  Planos
-                </a>
+              <nav className="flex flex-col" aria-label="Navegação móvel">
+                {[
+                  ['#recursos', 'Recursos'],
+                  ['#como-funciona', 'Como funciona'],
+                  ['#planos', 'Planos'],
+                  ['#demonstracao', 'Demonstração'],
+                ].map(([href, label]) => (
+                  <a
+                    key={href}
+                    href={href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex min-h-11 items-center border-b border-border text-sm font-medium text-foreground ${focusRing}`}
+                  >
+                    {label}
+                  </a>
+                ))}
                 <Link
                   to="/tutor/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-2 py-2 rounded-lg hover:bg-secondary text-foreground font-medium"
+                  className={`flex min-h-11 items-center border-b border-border text-sm font-medium text-foreground ${focusRing}`}
                 >
                   Portal do Tutor
                 </Link>
               </nav>
-              <div className="pt-3 border-t border-border flex flex-col gap-2">
+              <div className="mt-4 flex flex-col gap-2">
                 {isAuthenticated ? (
-                  <Link
-                    to={dashboardUrl}
-                    className="w-full text-center py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm shadow-sm"
-                  >
-                    Acessar Dashboard
+                  <Link to={dashboardUrl} className={btnPrimary} onClick={() => setMobileMenuOpen(false)}>
+                    Acessar o painel
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </Link>
                 ) : (
                   <>
-                    <Link
-                      to="/login"
-                      className="w-full text-center py-2 rounded-xl border border-border text-foreground font-medium text-sm"
-                    >
-                      Entrar
+                    <Link to="/register" className={btnPrimary} onClick={() => setMobileMenuOpen(false)}>
+                      Criar conta
                     </Link>
-                    <Link
-                      to="/register"
-                      className="w-full text-center py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm shadow-sm"
-                    >
-                      Criar Conta Gratuita
+                    <Link to="/login" className={btnSecondary} onClick={() => setMobileMenuOpen(false)}>
+                      Entrar
                     </Link>
                   </>
                 )}
@@ -244,947 +392,445 @@ export function LandingPage() {
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.header>
+      </header>
 
-      {/* ─── 2. HERO IMERSIVO (CINEMATIC FULL BANNER INTEGRATION) ─────────── */}
-      <section className="relative min-h-[85vh] lg:min-h-[720px] flex items-center justify-start overflow-hidden pt-8 pb-16 lg:py-24">
-        {/* Camada Unificada de Fundo */}
-        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
-          <img
-            src="/hero-vetos.png"
-            alt="Atendimento Veterinário VetOS"
-            className="w-full h-full object-cover object-[82%_center] lg:object-[85%_top] opacity-95 dark:opacity-85"
-          />
-
-          {/* Gradiente suave contínuo no Desktop para contraste sem cortar a imagem */}
-          <div className="hidden lg:block absolute inset-0 bg-gradient-to-r from-background/90 via-background/45 to-transparent w-full lg:w-4/5" />
-
-          {/* Máscara Mobile: superior para dar leitura ao título e botões */}
-          <div className="block lg:hidden absolute inset-0 bg-gradient-to-b from-background via-background/85 via-45% to-transparent" />
-
-          {/* Máscara de fusão na base */}
-          <div className="absolute bottom-0 inset-x-0 h-28 bg-gradient-to-t from-background to-transparent" />
-        </div>
-
-        {/* Content Container */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="max-w-2xl lg:max-w-3xl space-y-4 sm:space-y-6 text-left">
-            {/* Categoria Monoespaçada */}
-            <p className="text-xs font-semibold tracking-widest text-primary uppercase font-mono">
-              The Clinical Operating System
-            </p>
-
-            {/* Headline Principal com Plus Jakarta Sans e tracking-tight */}
-            <motion.h1
-              variants={fadeIn}
-              initial="hidden"
-              animate="visible"
-              custom={0}
-              className="font-heading text-3xl sm:text-4xl lg:text-6xl font-extrabold tracking-tight text-foreground leading-tight"
-            >
-              O Sistema Operacional Inteligente para{' '}
-              <span className="text-primary underline decoration-primary/40 decoration-wavy underline-offset-8">
-                Clínicas Veterinárias
-              </span>
-            </motion.h1>
-
-            {/* Subheadline com Alta Legibilidade */}
-            <motion.p
-              variants={fadeIn}
-              initial="hidden"
-              animate="visible"
-              custom={1}
-              className="font-sans text-sm sm:text-base lg:text-lg text-slate-600 dark:text-slate-400 font-normal leading-relaxed max-w-xl"
-            >
-              Centralize prontuários eletrônicos, automações de lembretes vacinais com filas BullMQ, agendamentos e aceite
-              digital de termos pelo tutor com máxima segurança e conformidade jurídica.
-            </motion.p>
-
-            {/* Botões CTA com Acabamento Idêntico à Referência */}
-            <motion.div
-              variants={fadeIn}
-              initial="hidden"
-              animate="visible"
-              custom={2}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2"
-            >
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold text-sm shadow-lg shadow-primary/25 hover:bg-primary/90 transition-all hover:scale-[1.02]"
+      <main>
+        {/* ─── Hero ─────────────────────────────────────────────────────── */}
+        <section className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:px-8 lg:pb-24 lg:pt-20">
+          <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-6 lg:pt-6">
+              <motion.h1
+                variants={rise}
+                initial="hidden"
+                animate="visible"
+                custom={0}
+                className="max-w-xl text-balance font-heading text-4xl font-bold leading-[1.08] tracking-[-0.02em] sm:text-5xl lg:text-6xl"
               >
-                Acessar Demonstração Gratuita
-                <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-              </Link>
-              <a
-                href="https://github.com/moaaskt/vetos-ai"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl border border-border/80 bg-background/80 backdrop-blur-md text-foreground font-semibold text-sm hover:bg-secondary transition-all"
+                Menos papelada. Mais tempo cuidando dos pacientes.
+              </motion.h1>
+              <motion.p
+                variants={rise}
+                initial="hidden"
+                animate="visible"
+                custom={0.05}
+                className="mt-6 max-w-[52ch] text-base leading-relaxed text-muted-foreground sm:text-lg"
               >
-                <ExternalLink className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-                Ver Código no GitHub
-              </a>
-            </motion.div>
-          </div>
+                Agenda, prontuário, vacinas, lembretes ao tutor e aceite digital numa rotina
+                só — para a equipe parar de trocar de sistema no meio do atendimento e o
+                histórico de cada paciente ficar a um clique de distância.
+              </motion.p>
+              <motion.div
+                variants={rise}
+                initial="hidden"
+                animate="visible"
+                custom={0.1}
+                className="mt-8 flex flex-col gap-3 sm:flex-row"
+              >
+                <Link to="/register" className={`${btnPrimary} px-6 py-3`}>
+                  Criar conta da clínica
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+                <a href="#demonstracao" className={`${btnSecondary} px-6 py-3`}>
+                  Ver a demonstração
+                </a>
+              </motion.div>
+              <motion.p
+                variants={rise}
+                initial="hidden"
+                animate="visible"
+                custom={0.15}
+                className="mt-5 text-sm text-muted-foreground"
+              >
+                Projeto de portfólio com ambiente de demonstração aberto e dados fictícios —
+                entre e explore como uma clínica de verdade usaria.
+              </motion.p>
+            </div>
 
-          {/* ─── 3. MOCKUP CLÍNICO FLUTUANTE ───────────────────────────────── */}
-          <div id="mockup-3d" className="mt-8 lg:mt-16 max-w-2xl lg:max-w-3xl">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8, ease: 'easeOut' }}
-              className="rounded-3xl border border-border/80 bg-card/90 backdrop-blur-2xl p-5 sm:p-6 shadow-2xl shadow-black/10 dark:shadow-primary/5 relative overflow-hidden"
+            <motion.figure
+              variants={rise}
+              initial="hidden"
+              animate="visible"
+              custom={0.1}
+              className="lg:col-span-6"
             >
-              {/* Top Glass Highlight */}
-              <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-
-              {/* Top Bar da Janela do Sistema */}
-              <div className="flex items-center justify-between border-b border-border/60 pb-3.5 mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
-                  <span className="ml-2 text-xs font-semibold text-muted-foreground font-mono">
-                    vetos-ai.app • Clínica Alfa Matriz
-                  </span>
+              <img
+                src="/hero-vetos.png"
+                alt="Veterinária examinando um cachorro sobre a mesa de atendimento da clínica"
+                className="aspect-[4/3] w-full rounded-lg border border-border object-cover"
+                loading="eager"
+              />
+              <figcaption className="relative z-10 mx-4 -mt-12 rounded-lg border border-border bg-card p-5 sm:mx-8">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="font-heading text-base font-bold tracking-[-0.02em]">
+                    Pipoca <span className="font-sans text-sm font-normal text-muted-foreground">· SRD, 3 anos, 16,4 kg</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">Exemplo ilustrativo, dados fictícios</p>
                 </div>
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-mono font-medium text-emerald-600 dark:text-emerald-400">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>PostgreSQL 15 & Redis 7 Online</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Grid Interno do Mockup */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                {/* Paciente com Foto e Status */}
-                <div className="sm:col-span-7 flex flex-col gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 rounded-2xl overflow-hidden border border-border/80 shrink-0 bg-slate-900">
-                      <img
-                        src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=200&q=80"
-                        alt="Paciente canino"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div>
-                      <h4 className="font-heading font-bold text-sm text-foreground flex items-center gap-1.5 tracking-tight">
-                        Pipoca
-                        <span className="text-xs font-normal text-muted-foreground">(Vira-lata SRD, 3a)</span>
-                      </h4>
-                      <p className="text-xs text-muted-foreground">Tutora: Camila Santos • 16.4 kg</p>
-                    </div>
+                <dl className="mt-4 divide-y divide-border text-sm">
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <dt className="flex items-center gap-2 text-muted-foreground">
+                      <Syringe className="h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
+                      Vacinas
+                    </dt>
+                    <dd className="font-medium">Em dia — V10 e antirrábica</dd>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="p-2 rounded-xl border border-border/70 bg-background/80">
-                      <p className="font-semibold text-emerald-600 dark:text-emerald-400 text-[11px] flex items-center gap-1">
-                        <CheckCircle className="h-3 w-3" /> Vacinas em Dia
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">V10 + Antirrábica</p>
-                    </div>
-                    <div className="p-2 rounded-xl border border-border/70 bg-background/80">
-                      <p className="font-semibold text-primary text-[11px] flex items-center gap-1">
-                        <FileSignature className="h-3 w-3" /> Termo Assinado
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">Auditoria IP e Hash</p>
-                    </div>
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <dt className="flex items-center gap-2 text-muted-foreground">
+                      <FileSignature className="h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
+                      Termo de internação
+                    </dt>
+                    <dd className="font-medium">Assinado pela tutora</dd>
                   </div>
-                </div>
-
-                {/* Métricas Rápidas ao Lado */}
-                <div className="sm:col-span-5 p-3.5 rounded-2xl border border-border/70 bg-background/80 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Eficácia do atendimento:</span>
-                    <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">98,7%</span>
+                  <div className="flex items-center justify-between gap-4 py-2.5">
+                    <dt className="flex items-center gap-2 text-muted-foreground">
+                      <CalendarDays className="h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
+                      Próximo passo
+                    </dt>
+                    <dd className="font-medium">Retorno agendado, tutor avisado</dd>
                   </div>
-                  <div className="w-full bg-secondary rounded-full h-1.5 overflow-hidden">
-                    <div className="bg-emerald-500 h-full rounded-full w-[98.7%]" />
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1">
-                    <span className="flex items-center gap-1">
-                      <Syringe className="h-3 w-3 text-teal-500" />
-                      Status de vacinação:
-                    </span>
-                    <span className="font-mono font-semibold text-foreground">OK</span>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
+                </dl>
+              </figcaption>
+            </motion.figure>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ─── 4. SOCIAL PROOF / FAIXA DE CONFIANÇA MINIMALISTA ───────────────── */}
-      <section className="border-y border-border/60 bg-secondary/30 backdrop-blur-sm py-6 relative z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border/60">
-            <div className="flex items-center gap-3.5 px-4 py-3 lg:py-0">
-              <ShieldCheck className="h-6 w-6 text-primary shrink-0" strokeWidth={1.5} />
-              <div>
-                <p className="font-heading text-sm font-bold text-foreground tracking-tight">Multi-tenant Lógico</p>
-                <p className="text-xs text-muted-foreground">Isolamento estrito por thread</p>
+        {/* ─── Faixa de confiança ───────────────────────────────────────── */}
+        <section aria-label="Resumo do que o VetOS AI faz" className="border-y border-border bg-card">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+            {trustItems.map((item, index) => (
+              <div
+                key={item.title}
+                className={`py-6 sm:px-6 ${index > 0 ? 'border-t border-border sm:border-t-0' : ''} ${
+                  index % 2 === 1 ? 'sm:border-l sm:border-border' : ''
+                } ${index > 1 ? 'sm:border-t lg:border-t-0' : ''} ${index > 0 ? 'lg:border-l lg:border-border' : ''} ${
+                  index === 0 ? 'sm:pl-0 lg:pl-0' : ''
+                }`}
+              >
+                <p className="font-heading text-base font-bold tracking-[-0.02em]">{item.title}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{item.detail}</p>
               </div>
-            </div>
-
-            <div className="flex items-center gap-3.5 px-4 py-3 lg:py-0">
-              <Zap className="h-6 w-6 text-primary shrink-0" strokeWidth={1.5} />
-              <div>
-                <p className="font-heading text-sm font-bold text-foreground tracking-tight">Filas Assíncronas</p>
-                <p className="text-xs text-muted-foreground">
-                  <span className="font-mono">BullMQ & Redis 7</span> persistido
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3.5 px-4 py-3 lg:py-0">
-              <FileSignature className="h-6 w-6 text-primary shrink-0" strokeWidth={1.5} />
-              <div>
-                <p className="font-heading text-sm font-bold text-foreground tracking-tight">Aceite do Tutor</p>
-                <p className="text-xs text-muted-foreground">Trilha de auditoria IP & hash</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3.5 px-4 py-3 lg:py-0">
-              <Server className="h-6 w-6 text-primary shrink-0" strokeWidth={1.5} />
-              <div>
-                <p className="font-heading text-sm font-bold text-foreground tracking-tight">Cloud Architecture</p>
-                <p className="text-xs text-muted-foreground">Oracle VPS + CI/CD contínuo</p>
-              </div>
-            </div>
+            ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ─── 5. RECURSOS & CAPACIDADES (DESIGN EDITORIAL CORPORATIVO) ──────── */}
-      <section id="recursos" className="py-24 border-t border-border/60 bg-secondary/15 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <p className="text-xs font-semibold tracking-widest text-primary uppercase font-mono mb-3">
-              Recursos & Capacidades
-            </p>
-            <h2 className="font-heading text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight mb-4">
-              Cada detalhe projetado para alta performance clínica
+        {/* ─── Recursos ─────────────────────────────────────────────────── */}
+        <section id="recursos" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <Rise className="max-w-2xl">
+            <h2 className="text-balance font-heading text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+              Feito para a rotina real de uma clínica
             </h2>
-            <p className="font-sans text-slate-600 dark:text-slate-400 text-base sm:text-lg leading-relaxed">
-              Solução arquitetural completa que atende desde o atendimento cirúrgico até a régua de notificações
-              automáticas.
+            <p className="mt-4 leading-relaxed text-muted-foreground">
+              Cada recurso existe para tirar um atrito concreto do dia: a ficha que some, o
+              retorno que ninguém lembrou de avisar, o termo que ficou esperando assinatura
+              na recepção.
             </p>
+          </Rise>
+
+          <div className="mt-12 border-t border-border">
+            {features.map((feature, index) => (
+              <Rise key={feature.title} delay={Math.min(index, 3) * 0.04}>
+                <article className="grid gap-4 border-b border-border py-8 md:grid-cols-12 md:gap-8">
+                  <h3 className="text-balance font-heading text-xl font-bold tracking-[-0.02em] md:col-span-4">
+                    {feature.title}
+                  </h3>
+                  <p className="max-w-[62ch] leading-relaxed text-muted-foreground md:col-span-5">
+                    {feature.description}
+                  </p>
+                  <ul className="space-y-2 text-sm md:col-span-3">
+                    {feature.points.map((point) => (
+                      <li key={point} className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              </Rise>
+            ))}
           </div>
+        </section>
 
-          {/* Bento Grid Container */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Bento Card 1 (Span 2): Multi-tenancy Lógico */}
-            <motion.div
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.2 }}
-              className="md:col-span-2 rounded-3xl border border-border/80 bg-card p-8 shadow-sm hover:border-primary/50 hover:shadow-xl transition-all relative overflow-hidden group flex flex-col justify-between"
-            >
-              <div>
-                <div className="h-11 w-11 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 text-primary flex items-center justify-center mb-6 shadow-sm">
-                  <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
-                </div>
-                <h3 className="font-heading text-2xl font-bold text-foreground tracking-tight mb-3">
-                  Multi-tenant Lógico com Zero Vazamento
-                </h3>
-                <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-6 max-w-xl">
-                  O motor <code className="text-xs font-mono text-primary bg-primary/10 px-1.5 py-0.5 rounded">TenantContextService</code>{' '}
-                  utiliza <code className="text-xs font-mono text-foreground">AsyncLocalStorage</code> no Node.js para
-                  propagar o identificador da clínica de forma isolada por thread lógica, aplicando filtros automáticos em
-                  100% das operações de banco de dados no modo <strong>ENFORCE</strong>.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-border/60">
-                <div>
-                  <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                    Isolamento Estrito
-                  </span>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 pl-3">Segregação nativa por clinicId</p>
-                </div>
-                <div>
-                  <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                    Prisma Extension
-                  </span>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 pl-3">Modos OFF, LOG e ENFORCE</p>
-                </div>
-                <div>
-                  <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                    Role-Based Access
-                  </span>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 pl-3">SuperAdmin, Admin e Staff</p>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Bento Card 2 (Span 1): Assinatura Eletrônica */}
-            <motion.div
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.2 }}
-              className="rounded-3xl border border-border/80 bg-card p-8 shadow-sm hover:border-primary/50 hover:shadow-xl transition-all relative overflow-hidden group flex flex-col justify-between"
-            >
-              <div>
-                <div className="h-11 w-11 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 text-primary flex items-center justify-center mb-6 shadow-sm">
-                  <FileSignature className="h-5 w-5" strokeWidth={1.75} />
-                </div>
-                <h3 className="font-heading text-xl font-bold text-foreground tracking-tight mb-2">
-                  Aceite Digital do Tutor
-                </h3>
-                <p className="text-slate-600 dark:text-slate-400 text-xs leading-relaxed mb-6">
-                  Página pública com máscara de CPF e validação algorítmica para assinatura de termos de consentimento e
-                  internação.
-                </p>
-              </div>
-
-              <ul className="space-y-2.5 text-xs text-muted-foreground pt-4 border-t border-border/60">
-                <li className="flex items-center gap-2 text-foreground font-medium">
-                  <Check className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} /> Trilha com IP & User-Agent
-                </li>
-                <li className="flex items-center gap-2 text-foreground font-medium">
-                  <Check className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} /> Carimbo de tempo UTC auditado
-                </li>
-                <li className="flex items-center gap-2 text-foreground font-medium">
-                  <Check className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} /> Impressão e PDF limpos
-                </li>
-              </ul>
-            </motion.div>
-
-            {/* Bento Card 3 (Span 1): Filas BullMQ */}
-            <motion.div
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.2 }}
-              className="rounded-3xl border border-border/80 bg-card p-8 shadow-sm hover:border-primary/50 hover:shadow-xl transition-all relative overflow-hidden group flex flex-col justify-between"
-            >
-              <div>
-                <div className="h-11 w-11 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 text-primary flex items-center justify-center mb-6 shadow-sm">
-                  <Zap className="h-5 w-5" strokeWidth={1.75} />
-                </div>
-                <h3 className="font-heading text-xl font-bold text-foreground tracking-tight mb-2">
-                  Automações & Filas BullMQ
-                </h3>
-                <p className="text-slate-600 dark:text-slate-400 text-xs leading-relaxed mb-6">
-                  Motor distribuído com <span className="font-mono text-primary">Redis 7</span> para lembretes de vacinas nas janelas <strong>D0, D-1 e D-7</strong> com
-                  anti-spam persistido.
-                </p>
-              </div>
-
-              <ul className="space-y-2.5 text-xs text-muted-foreground pt-4 border-t border-border/60">
-                <li className="flex items-center gap-2 text-foreground font-medium">
-                  <Check className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} /> Delayed jobs resilientes
-                </li>
-                <li className="flex items-center gap-2 text-foreground font-medium">
-                  <Check className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} /> Cancelamento em remarcação
-                </li>
-                <li className="flex items-center gap-2 text-foreground font-medium">
-                  <Check className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} /> Logs em NotificationLog
-                </li>
-              </ul>
-            </motion.div>
-
-            {/* Bento Card 4 (Span 2): Prontuário & Prescrições */}
-            <motion.div
-              whileHover={{ y: -4 }}
-              transition={{ duration: 0.2 }}
-              className="md:col-span-2 rounded-3xl border border-border/80 bg-card p-8 shadow-sm hover:border-primary/50 hover:shadow-xl transition-all relative overflow-hidden group flex flex-col justify-between"
-            >
-              <div>
-                <div className="h-11 w-11 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 text-primary flex items-center justify-center mb-6 shadow-sm">
-                  <Activity className="h-5 w-5" strokeWidth={1.75} />
-                </div>
-                <h3 className="font-heading text-2xl font-bold text-foreground tracking-tight mb-3">
-                  Prontuário Veterinário Unificado
-                </h3>
-                <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-6 max-w-xl">
-                  Linha do tempo médica com histórico de consultas, histórico de peso, procedimentos cirúrgicos, alertas
-                  críticos de alergias do paciente e geração instantânea de prescrições médicas com QR Code.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-border/60">
-                <div>
-                  <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <QrCode className="h-4 w-4 text-primary" strokeWidth={1.75} />
-                    Prescrição QR Code
-                  </span>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 pl-5.5">Validação pública rápida</p>
-                </div>
-                <div>
-                  <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <Syringe className="h-4 w-4 text-teal-500" strokeWidth={1.75} />
-                    Controle Vacinal
-                  </span>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 pl-5.5">Doses futuras calculadas</p>
-                </div>
-                <div>
-                  <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <Heart className="h-4 w-4 text-rose-500" strokeWidth={1.75} />
-                    Alertas de Alergia
-                  </span>
-                  <p className="text-[11px] text-muted-foreground mt-0.5 pl-5.5">Destaque visual imediato</p>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* ─── 6. ARQUITETURA & TOPOLOGIA DE ENGENHARIA ───────────────────────── */}
-      <section id="arquitetura" className="py-24 border-t border-border/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Texto Esquerdo */}
-            <div className="lg:col-span-6 space-y-6">
-              <p className="text-xs font-semibold tracking-widest text-primary uppercase font-mono">
-                Engenharia de Infraestrutura
-              </p>
-              <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-                Topologia em Nuvem & Padrões Corporativos
+        {/* ─── Como funciona ────────────────────────────────────────────── */}
+        <section id="como-funciona" className="scroll-mt-20 border-y border-border bg-card">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+            <Rise className="max-w-2xl">
+              <h2 className="text-balance font-heading text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+                Do agendamento ao retorno, sem retrabalho
               </h2>
-              <p className="text-slate-600 dark:text-slate-400 text-base leading-relaxed">
-                Projetado com separação estrita de camadas, tipagem estrita de ponta a ponta e entrega contínua
-                automatizada via GitHub Actions para VPS Oracle Cloud com SSL Let's Encrypt.
+              <p className="mt-4 leading-relaxed text-muted-foreground">
+                A sequência abaixo é o caminho que cada paciente percorre no sistema — e onde
+                a equipe deixa de fazer trabalho manual.
               </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div className="p-4 rounded-2xl border border-border/70 bg-card/60 backdrop-blur-sm space-y-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-primary border border-border/60">
-                      <Cpu className="h-4 w-4" strokeWidth={1.75} />
-                    </div>
-                    <h4 className="font-heading font-bold text-sm text-foreground tracking-tight">NestJS 11 & React 19</h4>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    TypeScript estrito, guards de segurança e React Server/Client otimizado.
+            </Rise>
+            <ol className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+              {daySteps.map((step, index) => (
+                <Rise key={step.title} delay={index * 0.05} asListItem className="border-t-2 border-primary/70 pt-4">
+                  <p className="text-sm font-semibold tabular-nums text-primary">
+                    Passo {index + 1}
                   </p>
-                </div>
-
-                <div className="p-4 rounded-2xl border border-border/70 bg-card/60 backdrop-blur-sm space-y-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-primary border border-border/60">
-                      <Database className="h-4 w-4" strokeWidth={1.75} />
-                    </div>
-                    <h4 className="font-heading font-bold text-sm text-foreground tracking-tight">PostgreSQL 15 & Redis 7</h4>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Persistência relacional transacional e filas BullMQ assíncronas.
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-2xl border border-border/70 bg-card/60 backdrop-blur-sm space-y-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-primary border border-border/60">
-                      <Workflow className="h-4 w-4" strokeWidth={1.75} />
-                    </div>
-                    <h4 className="font-heading font-bold text-sm text-foreground tracking-tight">CI/CD GitHub Actions</h4>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Deploy contínuo por SSH com migrações automáticas do Prisma.
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-2xl border border-border/70 bg-card/60 backdrop-blur-sm space-y-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-primary border border-border/60">
-                      <Lock className="h-4 w-4" strokeWidth={1.75} />
-                    </div>
-                    <h4 className="font-heading font-bold text-sm text-foreground tracking-tight">Segurança Criptográfica</h4>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Bcrypt com 12 salt rounds, JWT assimétrico e HTTPS forçado.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Diagrama Direito */}
-            <div className="lg:col-span-6">
-              <div className="rounded-3xl border border-border/80 bg-card p-6 sm:p-8 shadow-xl relative overflow-hidden">
-                <div className="flex items-center justify-between border-b border-border/60 pb-4 mb-6">
-                  <span className="text-xs font-mono font-semibold text-muted-foreground">
-                    Topology: production-vps-oracle
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                    Cluster Ativo
-                  </span>
-                </div>
-
-                <div className="space-y-4">
-                  {/* Camada 1 */}
-                  <div className="p-4 rounded-2xl border border-border/70 bg-background flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-mono font-bold text-primary uppercase tracking-wider">
-                        Camada 1 • Gateway & Proxy
-                      </span>
-                      <h4 className="font-heading text-sm font-bold text-foreground mt-0.5 tracking-tight">Nginx Reverse Proxy</h4>
-                      <p className="text-xs text-muted-foreground">SSL Let's Encrypt • HTTP/2 • Gzip</p>
-                    </div>
-                    <span className="text-xs font-mono px-2.5 py-1 rounded bg-muted text-muted-foreground border border-border">
-                      Port 80/443
-                    </span>
-                  </div>
-
-                  {/* Camada 2 */}
-                  <div className="p-4 rounded-2xl border border-border/70 bg-background flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-mono font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider">
-                        Camada 2 • Aplicação Backend & Worker
-                      </span>
-                      <h4 className="font-heading text-sm font-bold text-foreground mt-0.5 tracking-tight">NestJS Node 22 API</h4>
-                      <p className="text-xs text-muted-foreground">Prisma ORM • BullMQ Processors • JWT Auth</p>
-                    </div>
-                    <span className="text-xs font-mono px-2.5 py-1 rounded bg-muted text-muted-foreground border border-border">
-                      Port 3000
-                    </span>
-                  </div>
-
-                  {/* Camada 3 */}
-                  <div className="p-4 rounded-2xl border border-border/70 bg-background flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                        Camada 3 • Dados & Persistência
-                      </span>
-                      <h4 className="font-heading text-sm font-bold text-foreground mt-0.5 tracking-tight">PostgreSQL 15 & Redis 7</h4>
-                      <p className="text-xs text-muted-foreground">Volumes Docker persistidos com backup diário</p>
-                    </div>
-                    <span className="text-xs font-mono px-2.5 py-1 rounded bg-muted text-muted-foreground border border-border">
-                      Port 5432 / 6379
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+                  <h3 className="mt-2 font-heading text-lg font-bold tracking-[-0.02em]">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.detail}</p>
+                </Rise>
+              ))}
+            </ol>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ─── 7. TABELA DE PLANOS (DESIGN EDITORIAL) ─────────────────────────── */}
-      <section id="planos" className="py-24 border-t border-border/60 bg-secondary/15 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <p className="text-xs font-semibold tracking-widest text-primary uppercase font-mono mb-3">
-              Investimento & Planos
-            </p>
-            <h2 className="font-heading text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight mb-4">
-              Preços transparentes, escalabilidade contínua
+        {/* ─── Planos ───────────────────────────────────────────────────── */}
+        <section id="planos" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <Rise className="max-w-2xl">
+            <h2 className="text-balance font-heading text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+              Preços claros para cada tamanho de clínica
             </h2>
-            <p className="font-sans text-slate-600 dark:text-slate-400 text-base sm:text-lg leading-relaxed">
-              Escolha o plano ideal para a fase da sua clínica. Migração simples sem perda de dados históricos.
+            <p className="mt-4 leading-relaxed text-muted-foreground">
+              Escolha o plano ideal para a fase da sua clínica. Migração simples, sem perda
+              de dados históricos.
             </p>
+          </Rise>
+
+          <div className="mt-12 grid items-stretch gap-6 md:grid-cols-3">
+            {plans.map((plan, index) => (
+              <Rise key={plan.name} delay={index * 0.05} className="h-full">
+                <article
+                  className={`flex h-full flex-col rounded-lg bg-card p-7 ${
+                    plan.featured ? 'border-2 border-primary' : 'border border-border'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-heading text-xl font-bold tracking-[-0.02em]">{plan.name}</h3>
+                    {plan.featured && (
+                      <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
+                        Mais escolhido
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{plan.description}</p>
+                  <p className="mt-6 flex items-baseline gap-1">
+                    <span className="font-heading text-4xl font-bold tabular-nums tracking-[-0.02em]">
+                      {plan.price}
+                    </span>
+                    {plan.period && <span className="text-sm text-muted-foreground">{plan.period}</span>}
+                  </p>
+                  <ul className="mt-7 flex-1 space-y-3 border-t border-border pt-6 text-sm text-muted-foreground">
+                    {plan.items.map((item, itemIndex) => (
+                      <li key={itemIndex} className="flex items-start gap-2.5">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    to="/register"
+                    className={`${plan.featured ? btnPrimary : btnSecondary} mt-8 w-full py-3`}
+                  >
+                    {plan.cta}
+                  </Link>
+                </article>
+              </Rise>
+            ))}
           </div>
+        </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto items-stretch">
-            {/* Starter Card */}
-            <motion.div
-              whileHover={{ y: -6 }}
-              transition={{ duration: 0.2 }}
-              className="rounded-3xl border border-border/80 bg-card p-8 shadow-sm flex flex-col justify-between hover:border-primary/40 transition-all"
-            >
-              <div>
-                <div className="mb-4">
-                  <h3 className="font-heading text-xl font-bold text-foreground tracking-tight">Starter</h3>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Para consultórios veterinários autônomos e atendimentos individuais.
-                  </p>
-                </div>
-                <div className="flex items-baseline gap-1 mb-8">
-                  <span className="font-heading text-4xl font-extrabold text-foreground tracking-tight">R$ 99</span>
-                  <span className="text-sm text-muted-foreground">/mês</span>
-                </div>
+        {/* ─── Demonstração (portfólio) ─────────────────────────────────── */}
+        <section id="demonstracao" className="scroll-mt-20 border-y border-border bg-card">
+          <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
+            <Rise className="lg:col-span-5">
+              <h2 className="text-balance font-heading text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+                Explore a demonstração, sem cadastro
+              </h2>
+              <p className="mt-4 max-w-[52ch] leading-relaxed text-muted-foreground">
+                O VetOS AI é um projeto de portfólio, então o ambiente de demonstração é
+                aberto de propósito: entre com um dos perfis abaixo e veja a plataforma
+                funcionando por dentro. Todos os dados são fictícios — não cadastre
+                informações reais.
+              </p>
+              <Link to="/login" className={`${btnPrimary} mt-7 px-6 py-3`}>
+                Entrar na demonstração
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+              <p className="mt-4 text-sm text-muted-foreground">
+                Na tela de login também há acesso rápido com um clique para cada perfil.
+              </p>
+            </Rise>
 
-                <ul className="space-y-3.5 text-sm text-muted-foreground mb-8">
-                  <li className="flex items-center gap-2.5">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Até <strong>3 membros</strong> de equipe</span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Até <strong>150 notificações</strong>/mês</span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span><strong>1 GB</strong> de armazenamento clínico</span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Prontuário eletrônico completo</span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Agenda diária e semanal</span>
+            <Rise delay={0.05} className="lg:col-span-7">
+              <div className="rounded-lg border border-border bg-background">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4">
+                  <h3 className="font-heading text-base font-bold tracking-[-0.02em]">
+                    Contas de demonstração
+                  </h3>
+                  <p className="text-xs text-muted-foreground">Ambiente de portfólio · dados fictícios</p>
+                </div>
+                <ul className="divide-y divide-border">
+                  {demoAccounts.map((account) => (
+                    <li key={account.email} className="px-5 py-4">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="font-semibold">{account.role}</p>
+                        <p className="text-sm text-muted-foreground">{account.detail}</p>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <code className="rounded-md bg-secondary px-2.5 py-1.5 font-mono text-sm text-foreground">
+                          {account.email}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => copyValue(account.email, account.email)}
+                          className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:border-primary/50 hover:text-primary ${pressable}`}
+                          aria-label={`Copiar e-mail do perfil ${account.role}`}
+                        >
+                          {copied === account.email ? (
+                            <Check className="h-4 w-4 text-primary" strokeWidth={2} aria-hidden="true" />
+                          ) : (
+                            <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                          )}
+                          {copied === account.email ? 'Copiado' : 'Copiar e-mail'}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                  <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
+                    <p className="text-sm text-muted-foreground">
+                      Senha dos dois perfis:{' '}
+                      <code className="rounded-md bg-secondary px-2.5 py-1.5 font-mono text-sm font-medium text-foreground">
+                        {DEMO_PASSWORD}
+                      </code>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => copyValue('password', DEMO_PASSWORD)}
+                      className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:border-primary/50 hover:text-primary ${pressable}`}
+                      aria-label="Copiar senha da demonstração"
+                    >
+                      {copied === 'password' ? (
+                        <Check className="h-4 w-4 text-primary" strokeWidth={2} aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                      {copied === 'password' ? 'Copiada' : 'Copiar senha'}
+                    </button>
                   </li>
                 </ul>
+                <p aria-live="polite" className="min-h-6 px-5 pb-4 text-sm font-medium text-primary">
+                  {copiedMessage}
+                </p>
               </div>
-
-              <Link
-                to="/register"
-                className="w-full py-3.5 rounded-2xl border border-border bg-background text-foreground font-semibold text-center hover:bg-secondary transition-colors"
-              >
-                Começar no Starter
-              </Link>
-            </motion.div>
-
-            {/* Professional Card */}
-            <motion.div
-              whileHover={{ y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="rounded-3xl border-2 border-primary bg-card p-8 shadow-2xl shadow-primary/10 flex flex-col justify-between relative transform md:-translate-y-3"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-primary">
-                    Mais Escolhido
-                  </span>
-                </div>
-
-                <div className="mb-4">
-                  <h3 className="font-heading text-xl font-bold text-foreground tracking-tight">Professional</h3>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Para clínicas com equipe médica estruturada e alto fluxo diário.
-                  </p>
-                </div>
-                <div className="flex items-baseline gap-1 mb-8">
-                  <span className="font-heading text-4xl font-extrabold text-foreground tracking-tight">R$ 199</span>
-                  <span className="text-sm text-muted-foreground">/mês</span>
-                </div>
-
-                <ul className="space-y-3.5 text-sm text-muted-foreground mb-8">
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Até <strong>10 membros</strong> de equipe</span>
-                  </li>
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Até <strong>1.000 notificações</strong>/mês</span>
-                  </li>
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span><strong>10 GB</strong> de armazenamento clínico</span>
-                  </li>
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span><strong>Aceite & Assinatura Digital</strong> do Tutor</span>
-                  </li>
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Lembretes automáticos por E-mail</span>
-                  </li>
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Painel de Analytics & Métricas</span>
-                  </li>
-                </ul>
-              </div>
-
-              <Link
-                to="/register"
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-primary to-teal-600 text-primary-foreground font-bold text-center shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all hover:scale-[1.02]"
-              >
-                Assinar Professional
-              </Link>
-            </motion.div>
-
-            {/* Enterprise Card */}
-            <motion.div
-              whileHover={{ y: -6 }}
-              transition={{ duration: 0.2 }}
-              className="rounded-3xl border border-border/80 bg-card p-8 shadow-sm flex flex-col justify-between hover:border-primary/40 transition-all"
-            >
-              <div>
-                <div className="mb-4">
-                  <h3 className="font-heading text-xl font-bold text-foreground tracking-tight">Enterprise</h3>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Para redes hospitalares 24h e operações com múltiplas unidades.
-                  </p>
-                </div>
-                <div className="flex items-baseline gap-1 mb-8">
-                  <span className="font-heading text-4xl font-extrabold text-foreground tracking-tight">Personalizado</span>
-                </div>
-
-                <ul className="space-y-3.5 text-sm text-muted-foreground mb-8">
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Membros de equipe <strong>ilimitados</strong></span>
-                  </li>
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Notificações e automações ilimitadas</span>
-                  </li>
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span><strong>100 GB+</strong> de armazenamento dedicado</span>
-                  </li>
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Suporte prioritário 24/7 com SLA</span>
-                  </li>
-                  <li className="flex items-center gap-2.5 text-foreground font-medium">
-                    <Check className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
-                    <span>Múltiplas unidades integradas</span>
-                  </li>
-                </ul>
-              </div>
-
-              <Link
-                to="/register"
-                className="w-full py-3.5 rounded-2xl border border-border bg-background text-foreground font-semibold text-center hover:bg-secondary transition-colors"
-              >
-                Falar com Especialista
-              </Link>
-            </motion.div>
+            </Rise>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ─── 8. CALLOUT DE DEMONSTRAÇÃO RÁPIDA (PORTFÓLIO) ─────────────────── */}
-      <section className="py-20 border-t border-border/60 bg-background relative">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            className="rounded-3xl border border-border/80 bg-gradient-to-b from-card via-card/80 to-background p-8 sm:p-10 text-center relative overflow-hidden shadow-xl"
-          >
-            <p className="text-xs font-semibold tracking-widest text-primary uppercase font-mono mb-3 flex items-center justify-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
-              Ambiente de Demonstração Interativo
+        {/* ─── CTA final ────────────────────────────────────────────────── */}
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <Rise className="max-w-2xl">
+            <h2 className="text-balance font-heading text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+              Pronto para organizar a rotina da sua clínica?
+            </h2>
+            <p className="mt-4 leading-relaxed text-muted-foreground">
+              Crie a conta da clínica e comece pelo básico: agenda, pacientes e prontuário.
+              O restante entra no seu ritmo.
             </p>
-
-            <h3 className="font-heading text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight mb-3">
-              Experimente a plataforma em tempo real
-            </h3>
-            <p className="font-sans text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto mb-8 leading-relaxed">
-              Acesse diretamente com as credenciais de teste pré-configuradas para explorar os módulos de SuperAdmin e
-              Administrador da Clínica.
-            </p>
-
-            <div className="flex flex-col sm:flex-row justify-center gap-3 text-xs font-mono mb-8">
-              <div
-                onClick={() => copyCredential('admin@alfa.com')}
-                className="cursor-pointer px-4 py-3 rounded-xl bg-background border border-border/80 text-foreground flex items-center justify-between gap-3 hover:border-primary/50 transition-colors shadow-sm"
-              >
-                <div>
-                  <span className="text-muted-foreground">Admin: </span>
-                  <span className="text-primary font-bold">admin@alfa.com</span>
-                </div>
-                <Copy className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" strokeWidth={1.75} />
-              </div>
-
-              <div
-                onClick={() => copyCredential('superadmin@vetos.ai')}
-                className="cursor-pointer px-4 py-3 rounded-xl bg-background border border-border/80 text-foreground flex items-center justify-between gap-3 hover:border-primary/50 transition-colors shadow-sm"
-              >
-                <div>
-                  <span className="text-muted-foreground">SuperAdmin: </span>
-                  <span className="text-primary font-bold">superadmin@vetos.ai</span>
-                </div>
-                <Copy className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" strokeWidth={1.75} />
-              </div>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link to="/register" className={`${btnPrimary} px-6 py-3`}>
+                Criar conta da clínica
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+              <a href="#planos" className={`${btnSecondary} px-6 py-3`}>
+                Comparar planos
+              </a>
             </div>
+          </Rise>
+        </section>
+      </main>
 
-            {copiedEmail && (
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mb-4 animate-in fade-in-0 duration-200">
-                ✓ E-mail ({copiedEmail}) copiado para a área de transferência! Senha: <span className="font-mono">Senha123!</span>
-              </p>
-            )}
-
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 shadow-lg shadow-primary/25 transition-all hover:scale-[1.02]"
-            >
-              Entrar no Ambiente de Teste
-              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-            </Link>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ─── 9. FOOTER ESTILO ACETERNITY (SIMPLE FOOTER WITH FOUR GRIDS) ──── */}
-      <footer className="border-t border-border/80 bg-background text-muted-foreground pt-16 pb-0 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Top Row: Brand on Left + Four Grids on Right */}
-          <div className="flex flex-col lg:flex-row justify-between gap-10 lg:gap-16">
-            {/* Left: Brand info & copyright */}
-            <div className="space-y-4 max-w-sm">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-primary to-teal-400 text-primary-foreground flex items-center justify-center font-bold shadow-md shadow-primary/20">
-                  <PawPrint className="h-5 w-5" strokeWidth={1.5} />
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-heading font-extrabold text-xl text-foreground tracking-tight">VetOS</span>
-                  <span className="font-mono font-semibold text-xs text-primary">
-                    AI
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Tecnologia e cuidado animal em perfeita harmonia. Sistema Operacional inteligente e SaaS Multi-tenant
-                para clínicas veterinárias.
-              </p>
-
-              <p className="text-xs text-muted-foreground">
-                © copyright VetOS AI {new Date().getFullYear()}. All rights reserved.
-              </p>
-
-              <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+      {/* ─── Footer ─────────────────────────────────────────────────────── */}
+      <footer className="border-t border-border">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="grid gap-10 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <Link to="/" className={`inline-flex items-center gap-2.5 rounded-lg ${focusRing}`} aria-label="VetOS AI — início">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <PawPrint className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                 </span>
-                <span>Sistemas operacionais</span>
-              </div>
+                <span className="font-heading text-lg font-bold tracking-[-0.02em]">
+                  VetOS <span className="text-primary">AI</span>
+                </span>
+              </Link>
+              <p className="mt-4 max-w-[42ch] text-sm leading-relaxed text-muted-foreground">
+                Gestão clínica veterinária com prontuário unificado, lembretes automáticos e
+                aceite digital do tutor. Projeto de portfólio com demonstração aberta.
+              </p>
+              <p className="mt-4 text-sm text-muted-foreground">
+                © {new Date().getFullYear()} VetOS AI. Todos os direitos reservados.
+              </p>
             </div>
 
-            {/* Right: Four Grids */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 lg:gap-12 flex-1">
-              {/* Grid 1: Pages / Produto */}
-              <div className="space-y-3">
-                <h4 className="font-heading text-sm font-semibold text-foreground tracking-tight">Produto</h4>
-                <ul className="space-y-2.5 text-xs text-muted-foreground">
-                  <li>
-                    <a href="#recursos" className="hover:text-foreground transition-colors">
-                      Prontuário Inteligente
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#recursos" className="hover:text-foreground transition-colors">
-                      Linha do Tempo
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#recursos" className="hover:text-foreground transition-colors">
-                      Assinatura Digital
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#recursos" className="hover:text-foreground transition-colors">
-                      Automações BullMQ
-                    </a>
-                  </li>
-                  <li>
-                    <Link to="/tutor/login" className="hover:text-foreground hover:text-primary transition-colors">
-                      Portal do Tutor
-                    </Link>
-                  </li>
-                </ul>
-              </div>
+            <nav className="md:col-span-2" aria-label="Produto">
+              <h3 className="font-heading text-sm font-bold tracking-[-0.02em]">Produto</h3>
+              <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+                <li><a href="#recursos" className={`${navLink} min-h-10`}>Recursos</a></li>
+                <li><a href="#como-funciona" className={`${navLink} min-h-10`}>Como funciona</a></li>
+                <li><a href="#planos" className={`${navLink} min-h-10`}>Planos</a></li>
+                <li><a href="#demonstracao" className={`${navLink} min-h-10`}>Demonstração</a></li>
+              </ul>
+            </nav>
 
-              {/* Grid 2: Arquitetura */}
-              <div className="space-y-3">
-                <h4 className="font-heading text-sm font-semibold text-foreground tracking-tight">Arquitetura</h4>
-                <ul className="space-y-2.5 text-xs text-muted-foreground font-mono">
-                  <li>
-                    <a href="#arquitetura" className="hover:text-foreground transition-colors">
-                      NestJS 11 & Node 22
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#arquitetura" className="hover:text-foreground transition-colors">
-                      React 19 & Vite 6
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#arquitetura" className="hover:text-foreground transition-colors">
-                      PostgreSQL 15 & Redis 7
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#arquitetura" className="hover:text-foreground transition-colors">
-                      Docker Compose & CI/CD
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#arquitetura" className="hover:text-foreground transition-colors">
-                      Oracle Cloud VPS
-                    </a>
-                  </li>
-                </ul>
-              </div>
+            <nav className="md:col-span-2" aria-label="Acesso">
+              <h3 className="font-heading text-sm font-bold tracking-[-0.02em]">Acesso</h3>
+              <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+                <li><Link to="/login" className={`${navLink} min-h-10`}>Entrar</Link></li>
+                <li><Link to="/register" className={`${navLink} min-h-10`}>Cadastrar clínica</Link></li>
+                <li><Link to="/tutor/login" className={`${navLink} min-h-10`}>Portal do Tutor</Link></li>
+                <li>
+                  <Link to={dashboardUrl} className={`${navLink} min-h-10`}>
+                    Painel
+                  </Link>
+                </li>
+              </ul>
+            </nav>
 
-              {/* Grid 3: Portfólio */}
-              <div className="space-y-3">
-                <h4 className="font-heading text-sm font-semibold text-foreground tracking-tight">Portfólio</h4>
-                <ul className="space-y-2.5 text-xs text-muted-foreground">
-                  <li>
-                    <a
-                      href="https://github.com/moaaskt/vetos-ai"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:text-foreground transition-colors flex items-center gap-1"
-                    >
-                      GitHub Repo
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://github.com/moaaskt"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:text-foreground transition-colors flex items-center gap-1"
-                    >
-                      Autor (moaaskt)
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </li>
-                  <li>
-                    <span className="text-muted-foreground">Licença MIT</span>
-                  </li>
-                  <li>
-                    <a
-                      href="https://vetos.moadev.com.br"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:text-emerald-500 transition-colors flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400"
-                    >
-                      Live Demo
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Grid 4: Acesso */}
-              <div className="space-y-3">
-                <h4 className="font-heading text-sm font-semibold text-foreground tracking-tight">Acesso</h4>
-                <ul className="space-y-2.5 text-xs text-muted-foreground">
-                  <li>
-                    <Link to="/login" className="hover:text-foreground transition-colors">
-                      Entrar no Sistema
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/register" className="hover:text-foreground transition-colors">
-                      Cadastrar Clínica
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/tutor/login" className="hover:text-foreground transition-colors">
-                      Área do Tutor
-                    </Link>
-                  </li>
-                  <li>
-                    <a href="#mockup-3d" className="hover:text-foreground transition-colors">
-                      Painel Demo
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </div>
+            <nav className="md:col-span-3" aria-label="Portfólio">
+              <h3 className="font-heading text-sm font-bold tracking-[-0.02em]">Portfólio</h3>
+              <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
+                <li>
+                  <a
+                    href="https://github.com/moaaskt/vetos-ai"
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`${navLink} min-h-10 gap-1.5`}
+                  >
+                    Código no GitHub
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/moaaskt"
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`${navLink} min-h-10 gap-1.5`}
+                  >
+                    Autor (moaaskt)
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://vetos.moadev.com.br"
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`${navLink} min-h-10 gap-1.5`}
+                  >
+                    Demonstração ao vivo
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </a>
+                </li>
+                <li className="flex min-h-10 items-center px-1">Licença MIT</li>
+              </ul>
+            </nav>
           </div>
 
-          {/* Giant Degrade Text (Aceternity Signature) */}
-          <div className="mt-14 sm:mt-20 select-none pointer-events-none text-center overflow-hidden">
-            <h2 className="font-heading text-[17vw] sm:text-[18vw] font-bold tracking-tight bg-gradient-to-b from-neutral-400/70 via-neutral-600/20 to-transparent dark:from-neutral-700/80 dark:via-neutral-800/25 dark:to-transparent bg-clip-text text-transparent leading-[0.8] translate-y-3 sm:translate-y-6">
-              VetOS
-            </h2>
-          </div>
+          <p className="mt-10 border-t border-border pt-6 text-xs text-muted-foreground">
+            Construído com React, NestJS e PostgreSQL.
+          </p>
         </div>
       </footer>
     </div>
