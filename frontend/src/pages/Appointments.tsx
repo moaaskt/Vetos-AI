@@ -86,7 +86,7 @@ export function Appointments() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-500">
+    <div className="space-y-6">
       <PageHeader
         title="Agenda de Consultas"
         badge="Calendário Clínico"
@@ -94,8 +94,8 @@ export function Appointments() {
       />
 
       {error && (
-        <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
-          <AlertCircle className="h-5 w-5 shrink-0" />
+        <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+          <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
@@ -118,10 +118,19 @@ export function Appointments() {
       <AppointmentSummaryBar appointments={visibleAppointments} visibleCount={visibleAppointments.length} />
 
       {isLoading ? (
-        <div className="grid gap-3">
-          <Skeleton className="h-28 w-full rounded-lg bg-card" />
-          <Skeleton className="h-28 w-full rounded-lg bg-card" />
-          <Skeleton className="h-28 w-full rounded-lg bg-card" />
+        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card" aria-hidden="true">
+          <div className="space-y-3 p-5">
+            <Skeleton className="h-4 w-40 rounded bg-muted" />
+            <Skeleton className="h-4 w-2/3 rounded bg-muted" />
+          </div>
+          <div className="space-y-3 p-5">
+            <Skeleton className="h-4 w-32 rounded bg-muted" />
+            <Skeleton className="h-4 w-1/2 rounded bg-muted" />
+          </div>
+          <div className="space-y-3 p-5">
+            <Skeleton className="h-4 w-36 rounded bg-muted" />
+            <Skeleton className="h-4 w-3/5 rounded bg-muted" />
+          </div>
         </div>
       ) : mode === 'day' ? (
         <AppointmentDayView

@@ -60,8 +60,8 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-xs animate-in fade-in-0 duration-200">
-      <div className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl relative animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 animate-in fade-in-0 duration-200">
+      <div className="relative w-full max-w-lg rounded-lg border border-border bg-popover p-6 text-popover-foreground shadow-sm animate-in fade-in-0 zoom-in-98 duration-200">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border">
           <div className="flex items-center gap-2">
@@ -69,21 +69,22 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-foreground">Simulador de Mensagem de Reengajamento</h3>
+              <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-foreground">Simulador de Mensagem de Reengajamento</h3>
               <p className="text-xs text-muted-foreground">Preview com interpolação segura no frontend (LGPD)</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            aria-label="Fechar"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-[transform,background-color,color] duration-150 ease-out-strong hover:bg-accent hover:text-foreground active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Metadados do Candidato */}
-        <div className="mt-4 p-3 rounded-xl bg-muted/30 border border-border/60 text-xs space-y-1.5">
+        <div className="mt-4 space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
           <div className="flex justify-between">
             <span className="text-muted-foreground">Tutor(a):</span>
             <strong className="text-foreground">{candidate.clientName}</strong>
@@ -94,23 +95,23 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Período de Inatividade:</span>
-            <span className="text-amber-600 dark:text-amber-400 font-semibold">{candidate.daysInactive} dias sem consulta</span>
+            <span className="font-semibold tabular-nums text-amber-700 dark:text-amber-300">{candidate.daysInactive} dias sem consulta</span>
           </div>
         </div>
 
         {/* Seleção do Tipo de Abordagem */}
         <div className="mt-4">
-          <label className="text-xs font-semibold text-foreground mb-1.5 block">Tom da Abordagem:</label>
+          <label className="mb-1.5 block text-sm font-medium text-foreground">Tom da Abordagem:</label>
           <div className="grid grid-cols-3 gap-2">
             {TEMPLATE_PRESETS.map((preset) => (
               <button
                 key={preset.id}
                 type="button"
                 onClick={() => setSelectedPresetId(preset.id)}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border text-center transition-all cursor-pointer ${
+                className={`rounded-lg border px-2.5 py-1.5 text-center text-xs font-medium transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 ${
                   selectedPresetId === preset.id
-                    ? 'bg-primary text-primary-foreground border-primary shadow-xs'
-                    : 'bg-background hover:bg-muted text-muted-foreground border-border'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:bg-accent/40 hover:text-foreground'
                 }`}
               >
                 {preset.label}
@@ -122,14 +123,14 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
         {/* Preview da Mensagem (Estilo Balão do WhatsApp) */}
         <div className="mt-4">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
+            <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <MessageSquare className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
               Preview no WhatsApp / Notificação:
             </span>
-            <span className="text-[10px] text-muted-foreground">Interpolado localmente</span>
+            <span className="text-xs text-muted-foreground">Interpolado localmente</span>
           </div>
 
-          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-foreground text-xs leading-relaxed font-sans shadow-inner">
+          <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm leading-relaxed text-foreground">
             {interpolatedMessage}
           </div>
         </div>
@@ -139,9 +140,9 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
           <button
             type="button"
             onClick={handleCopy}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-border bg-background hover:bg-muted text-foreground transition-colors cursor-pointer"
+            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-4 text-sm font-medium text-foreground transition-[transform,background-color,color,border-color] duration-150 ease-out-strong hover:bg-accent hover:text-accent-foreground active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 sm:w-auto"
           >
-            {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+            {copied ? <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-300" /> : <Copy className="h-4 w-4" />}
             <span>{copied ? 'Copiado!' : 'Copiar Texto'}</span>
           </button>
 
@@ -149,7 +150,7 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
             <button
               type="button"
               onClick={handleDirectWhatsApp}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-[transform,background-color] duration-150 ease-out-strong hover:bg-primary/90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-popover sm:w-auto"
             >
               <MessageSquare className="h-4 w-4" />
               <span>Abrir no WhatsApp</span>
@@ -159,7 +160,7 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="inline-flex h-9 w-full items-center justify-center rounded-lg px-4 text-sm font-medium text-muted-foreground transition-[transform,background-color,color] duration-150 ease-out-strong hover:bg-accent hover:text-foreground active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 sm:w-auto"
           >
             Fechar
           </button>

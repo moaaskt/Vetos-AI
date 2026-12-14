@@ -1,11 +1,10 @@
 import { useEffect, useState, useMemo, type FormEvent } from 'react'
-import { PawPrint, Plus, RefreshCw, Search, User, Cake, Tag, AlertCircle, Heart, ChevronRight } from 'lucide-react'
+import { PawPrint, Plus, RefreshCw, Search, User, Cake, Tag, AlertCircle, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Modal } from '../components/Modal'
 import { PageHeader } from '../components/PageHeader'
 import { api, type Client, type Pet } from '../lib/api'
 import { Button } from '../components/ui/button'
-import { Card, CardContent } from '../components/ui/card'
 import { Skeleton } from '../components/ui/skeleton'
 import { EmptyState } from '../components/EmptyState'
 import { Input as BaseInput } from '../components/ui/input'
@@ -115,111 +114,110 @@ export function Pets() {
   }, [pets, clients, searchQuery])
 
   return (
-    <div className="space-y-8 animate-in fade-in-0 duration-500">
+    <div className="space-y-6">
       <PageHeader
-        title="Pacientes Cadastrados"
-        badge="Prontuários Médicos"
-        description="Pesquise, visualize e cadastre novos pacientes no banco de dados da clínica. Conecte cada animal à ficha de seu tutor responsável."
+        title="Pacientes"
+        description="Pesquise, visualize e cadastre pacientes da clínica. Cada animal fica vinculado à ficha do tutor responsável."
         action={
-          <div className="flex items-center gap-3">
-            <Button onClick={() => setIsModalOpen(true)} className="bg-primary text-primary-foreground font-semibold hover:opacity-90 shadow-sm gap-2">
-              <Plus className="h-4 w-4" />
-              Cadastrar Paciente
-            </Button>
-          </div>
+          <Button onClick={() => setIsModalOpen(true)} className="h-10 gap-2">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Cadastrar paciente
+          </Button>
         }
       />
 
       {error && (
-        <div className="flex items-center gap-3 rounded-xl bg-destructive/15 border border-destructive/30 px-5 py-4 text-sm font-medium text-destructive-foreground shadow-sm">
+        <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
           <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-card border border-border p-4 rounded-xl shadow-sm">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:w-96">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <BaseInput
             type="search"
             placeholder="Pesquisar por paciente, espécie, raça ou tutor..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-background border-border font-medium"
+            className="h-10 bg-card pl-10" aria-label="Pesquisar pacientes"
           />
         </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium self-end sm:self-auto shrink-0">
+        <div className="flex shrink-0 items-center gap-2 self-end text-sm text-muted-foreground sm:self-auto">
           <span>Exibindo</span>
-          <span className="px-2 py-0.5 rounded bg-secondary text-foreground font-bold">{filteredPets.length}</span>
-          <span>de {pets.length} pacientes</span>
-          <Button onClick={loadData} variant="ghost" size="icon" title="Atualizar dados" className="ml-1 h-8 w-8 text-muted-foreground hover:text-foreground">
+          <span className="font-semibold text-foreground tabular-nums">{filteredPets.length}</span>
+          <span>de <span className="tabular-nums">{pets.length}</span> pacientes</span>
+          <Button onClick={loadData} variant="ghost" size="icon" title="Atualizar dados" className="ml-1 h-9 w-9 text-muted-foreground hover:text-foreground" aria-label="Atualizar dados">
             <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
           </Button>
         </div>
       </div>
 
-      <section className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {filteredPets.map((pet) => (
-          <Card key={pet.id} className="group relative overflow-hidden border-border bg-card transition-all duration-300 hover:border-primary/25 flex flex-col justify-between font-medium">
-            <CardContent className="p-6 relative z-10 flex-1 flex flex-col justify-between space-y-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/15 text-primary shadow-sm font-bold">
-                    <PawPrint className="h-6 w-6" />
-                  </div>
-                  <div className="space-y-1 overflow-hidden">
-                    <h2 className="text-xl font-semibold tracking-tight text-foreground truncate group-hover:text-primary transition-colors flex items-center gap-2">
-                      {pet.name}
-                      <Heart className="h-4 w-4 text-rose-300/60 fill-rose-300/20 group-hover:fill-rose-300/50 group-hover:text-rose-300 transition-colors" />
-                    </h2>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1.5 truncate font-semibold">
-                      <User className="h-3.5 w-3.5 text-primary shrink-0" />
-                      <span className="truncate">{ownerName(pet)}</span>
-                    </p>
-                  </div>
-                </div>
-                <span className="rounded-full bg-primary/10 border border-primary/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary shrink-0 shadow-sm">
-                  {getSpeciesLabel(pet.species)}
+      {(isLoading || filteredPets.length > 0) && (
+      <section aria-label="Lista de pacientes" className="overflow-hidden rounded-lg border border-border bg-card">
+        <ul className="divide-y divide-border">
+          {filteredPets.map((pet) => (
+            <li key={pet.id}>
+              <Link
+                to={`/pets/${pet.id}`}
+                className="group flex items-center gap-4 px-4 py-4 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60 active:scale-[0.99] sm:px-5"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <PawPrint className="h-5 w-5" aria-hidden="true" />
                 </span>
-              </div>
-
-              <dl className="grid grid-cols-2 gap-3 pt-2">
-                <div className="rounded-xl bg-muted/40 border border-border p-3.5 space-y-1">
-                  <dt className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
-                    <Tag className="h-3 w-3 text-primary" />
-                    <span>Raça / Pelagem</span>
-                  </dt>
-                  <dd className="text-sm text-foreground font-bold truncate">{pet.breed || 'Não especificada'}</dd>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <span className="truncate font-heading text-base font-semibold tracking-tight text-foreground transition-[color] duration-150 ease-out-strong group-hover:text-primary">
+                      {pet.name}
+                    </span>
+                    <span className="inline-flex shrink-0 items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                      {getSpeciesLabel(pet.species)}
+                    </span>
+                  </span>
+                  <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{ownerName(pet)}</span>
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {pet.breed || 'Raça não especificada'}
+                    </span>
+                    <span className="flex items-center gap-1.5 tabular-nums">
+                      <Cake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {pet.age !== null && pet.age !== undefined ? `${pet.age} ${pet.age === 1 ? 'ano' : 'anos'}` : 'Idade desconhecida'}
+                    </span>
+                  </span>
+                </span>
+                <span className="hidden shrink-0 items-center gap-1 text-sm font-medium text-primary sm:flex">
+                  Prontuário
+                  <ChevronRight className="h-4 w-4 transition-transform duration-150 ease-out-strong group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground sm:hidden" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {isLoading && (
+          <div className="divide-y divide-border" aria-hidden="true">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4 px-5 py-4">
+                <Skeleton className="h-11 w-11 shrink-0 rounded-lg bg-muted" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-40 rounded bg-muted" />
+                  <Skeleton className="h-4 w-64 max-w-full rounded bg-muted" />
                 </div>
-                <div className="rounded-xl bg-muted/40 border border-border p-3.5 space-y-1">
-                  <dt className="text-xs text-muted-foreground flex items-center gap-1.5 font-semibold">
-                    <Cake className="h-3 w-3 text-primary" />
-                    <span>Idade Estimada</span>
-                  </dt>
-                  <dd className="text-sm text-foreground font-bold truncate">
-                    {pet.age !== null && pet.age !== undefined ? `${pet.age} ${pet.age === 1 ? 'ano' : 'anos'}` : 'Desconhecida'}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="border-t border-border/60 pt-4 flex items-center justify-between text-xs font-semibold text-primary">
-                <Link to={`/pets/${pet.id}`} className="flex items-center gap-1.5 hover:underline w-full justify-end group/btn">
-                  <span>Acessar Prontuário</span>
-                  <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-0.5" />
-                </Link>
               </div>
-            </CardContent>
-          </Card>
-        ))}
-
-        {isLoading && Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-56 w-full rounded-2xl bg-card" />
-        ))}
+            ))}
+          </div>
+        )}
       </section>
+      )}
 
       {!isLoading && filteredPets.length === 0 && (
-        <div className="py-12">
+        <div className="rounded-lg border border-dashed border-border bg-card py-6">
           <EmptyState
             icon={PawPrint}
             title={searchQuery ? "Nenhum paciente encontrado na busca" : "Nenhum paciente cadastrado"}
@@ -284,36 +282,36 @@ function PetModal({
 
   return (
     <Modal title="Cadastrar Novo Paciente" onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-5 pt-2">
+      <form onSubmit={handleSubmit} className="space-y-4 pt-1">
         <Input label="Nome do Paciente" placeholder="Ex: Thor, Mel" value={name} onChange={setName} required />
         <label className="block space-y-2">
-          <span className="block text-sm font-semibold text-foreground">
+          <span className="block text-sm font-medium text-foreground">
             Espécie <span className="text-primary">*</span>
           </span>
           <select
-            className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-foreground font-medium animate-in fade-in-0 duration-200"
+            className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground transition-[border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
             value={species}
             onChange={(event) => setSpecies(event.target.value)}
             required
           >
-            <option value="DOG" className="bg-background text-foreground font-medium">Cão</option>
-            <option value="CAT" className="bg-background text-foreground font-medium">Gato</option>
-            <option value="OTHER" className="bg-background text-foreground font-medium">Outro</option>
+            <option value="DOG" className="bg-card text-foreground">Cão</option>
+            <option value="CAT" className="bg-card text-foreground">Gato</option>
+            <option value="OTHER" className="bg-card text-foreground">Outro</option>
           </select>
         </label>
         <Input label="Raça ou Pelagem (Opcional)" placeholder="Ex: Poodle, SRD" value={breed} onChange={setBreed} />
         <Input label="Idade em Anos (Opcional)" placeholder="Ex: 4" value={age} onChange={setAge} type="number" min="0" />
         
         <label className="block space-y-2">
-          <span className="block text-sm font-semibold text-foreground">Tutor Responsável</span>
+          <span className="block text-sm font-medium text-foreground">Tutor Responsável</span>
           <select
-            className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-foreground font-medium"
+            className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground transition-[border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
             value={clientId}
             onChange={(event) => setClientId(event.target.value)}
             required
           >
             {clients.map((client) => (
-              <option key={client.id} value={client.id} className="bg-background text-foreground font-medium">
+              <option key={client.id} value={client.id} className="bg-card text-foreground">
                 {client.name} ({client.email || 'Sem e-mail'})
               </option>
             ))}
@@ -321,26 +319,26 @@ function PetModal({
         </label>
 
         {clients.length === 0 && (
-          <div className="flex items-center gap-3 rounded-lg bg-amber-500/15 border border-amber-500/30 px-4 py-3 text-sm text-amber-400 font-medium">
-            <AlertCircle className="h-5 w-5 shrink-0 text-amber-400" />
+          <div className="flex items-center gap-3 rounded-lg border border-amber-600/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-300">
+            <AlertCircle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
             <span>Cadastre ao menos um tutor responsável antes de incluir prontuários de pacientes.</span>
           </div>
         )}
 
         {error && (
-          <div className="flex items-center gap-3 rounded-lg bg-destructive/15 border border-destructive/30 px-4 py-3 text-sm text-destructive font-medium">
+          <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
             <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="pt-4 border-t border-border/60 flex items-center justify-end gap-3">
-          <Button type="button" variant="ghost" onClick={onClose} className="font-semibold">
+        <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+          <Button type="button" variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
           <Button
             type="submit"
-            className="bg-primary text-primary-foreground font-semibold hover:opacity-90 shadow-sm"
+            className="h-9"
             disabled={isSubmitting || clients.length === 0}
           >
             {isSubmitting ? 'Salvando ficha...' : 'Confirmar Cadastro'}
@@ -370,7 +368,7 @@ function Input({
 }) {
   return (
     <label className="block space-y-2">
-      <span className="block text-sm font-semibold text-foreground">
+      <span className="block text-sm font-medium text-foreground">
         {label} {required && <span className="text-primary">*</span>}
       </span>
       <BaseInput
@@ -380,7 +378,7 @@ function Input({
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         required={required}
-        className="bg-background border-border focus-visible:ring-primary font-medium h-10"
+        className="h-10 bg-card"
       />
     </label>
   )

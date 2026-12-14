@@ -84,20 +84,20 @@ export function CreateConsentTermModal({
     <Modal title="Novo Termo de Consentimento" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+          <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground" role="alert">
             {error}
           </div>
         )}
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground uppercase tracking-wide">Selecionar Modelo</label>
+          <label className="block text-sm font-medium text-foreground">Selecionar Modelo</label>
           {isLoading ? (
             <div className="text-sm text-muted-foreground animate-pulse">Carregando modelos de termos...</div>
           ) : (
             <select
               value={selectedTemplateId}
               onChange={(e) => handleTemplateChange(e.target.value)}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-foreground font-semibold"
+              className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground transition-[border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <option value="">-- Selecione um Modelo de Termo --</option>
               {templates.map((tpl) => (
@@ -110,15 +110,15 @@ export function CreateConsentTermModal({
         </div>
 
         {selectedTemplateId && (
-          <div className="space-y-1.5 animate-in fade-in-0 duration-300">
-            <label className="text-xs font-bold text-foreground uppercase tracking-wide">Texto Final do Termo (Edição Livre)</label>
+          <div className="space-y-1.5 animate-in fade-in-0 duration-200">
+            <label className="block text-sm font-medium text-foreground">Texto Final do Termo (Edição Livre)</label>
             <textarea
               value={finalText}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFinalText(e.target.value)}
               placeholder="Texto do termo de consentimento..."
               rows={8}
               required
-              className="flex min-h-[160px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-foreground font-medium"
+              className="flex min-h-[160px] w-full rounded-lg border border-input bg-card px-3 py-2 text-sm leading-relaxed text-foreground transition-[border-color] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:cursor-not-allowed disabled:opacity-50"
             />
             <p className="text-xs text-muted-foreground">
               Você pode editar livremente o texto acima antes de salvar o rascunho do termo.

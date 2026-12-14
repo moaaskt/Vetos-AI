@@ -8,6 +8,7 @@ import {
   MessageSquare,
   PawPrint,
   RefreshCw,
+  Search,
   Send,
   Sparkles,
   Users,
@@ -97,33 +98,32 @@ export function ReengagementPage() {
   const moderateInactive = candidates.filter((c) => c.daysInactive >= 90 && c.daysInactive < 180).length
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto animate-in fade-in duration-300">
+    <div className="mx-auto max-w-7xl space-y-6">
       <Toast toast={toast} onDismiss={() => setToast(null)} />
 
       {/* Header com breadcrumb */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-5">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 md:flex-row md:items-end">
         <div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
             <Link
               to="/settings/messaging"
-              className="hover:text-foreground transition-colors flex items-center gap-1 cursor-pointer"
+              className="flex items-center gap-1 hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 rounded-sm"
             >
-              <ArrowLeft className="h-3 w-3" />
+              <ArrowLeft className="h-3 w-3" aria-hidden="true" />
               Mensageria
             </Link>
             <span>/</span>
             <span className="text-foreground font-medium">Reengajamento por IA</span>
           </div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-              <Sparkles className="h-6 w-6 text-primary" />
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground">
               Painel de Reengajamento & Retenção
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+            <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
               Groq LLaMA 3.1
             </span>
           </div>
-          <p className="text-sm text-muted-foreground mt-1.5">
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Identifique tutores sem visitas há mais de 90 dias e recupere o engajamento com mensagens contextuais
             automáticas.
           </p>
@@ -133,12 +133,11 @@ export function ReengagementPage() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={loadCandidates}
             disabled={isLoading || isTriggering}
-            className="cursor-pointer"
+            className="h-10 gap-2"
           >
-            <RefreshCw className={`h-4 w-4 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
             Atualizar
           </Button>
 
@@ -146,16 +145,16 @@ export function ReengagementPage() {
             type="button"
             onClick={handleTriggerBatch}
             disabled={isLoading || isTriggering || candidates.length === 0}
-            className="cursor-pointer bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-xs"
+            className="h-10 gap-2"
           >
             {isTriggering ? (
               <>
-                <RefreshCw className="h-4 w-4 mr-1.5 animate-spin" />
+                <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
                 Disparando via BullMQ...
               </>
             ) : (
               <>
-                <Send className="h-4 w-4 mr-1.5" />
+                <Send className="h-4 w-4" aria-hidden="true" />
                 Disparar Lembretes em Lote
               </>
             )}
@@ -164,86 +163,90 @@ export function ReengagementPage() {
       </div>
 
       {/* Cards de Métricas (KPIs no topo) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-muted-foreground text-xs font-medium">
+      <div className="grid divide-y divide-border rounded-lg border border-border bg-card sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+        <div className="space-y-2 p-5">
+          <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Total Inativos (&gt;90 dias)</span>
-            <Users className="h-4 w-4 text-primary" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-foreground">{totalInactive}</span>
-            <span className="text-xs text-muted-foreground">tutores</span>
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">Elegíveis para reengajamento</p>
+          </p>
+          <p className="flex items-baseline gap-2">
+            <span className="text-3xl font-semibold tracking-tight text-foreground tabular-nums">{totalInactive}</span>
+            <span className="text-sm text-muted-foreground">tutores</span>
+          </p>
+          <p className="text-xs text-muted-foreground">Elegíveis para reengajamento</p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-muted-foreground text-xs font-medium">
+        <div className="space-y-2 p-5">
+          <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <Clock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
             <span>Inatividade Moderada (90-180d)</span>
-            <Clock className="h-4 w-4 text-amber-500" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">{moderateInactive}</span>
-            <span className="text-xs text-muted-foreground">tutores</span>
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">Ideal para lembrete de rotina</p>
+          </p>
+          <p className="flex items-baseline gap-2">
+            <span className="text-3xl font-semibold tracking-tight text-foreground tabular-nums">{moderateInactive}</span>
+            <span className="text-sm text-muted-foreground">tutores</span>
+          </p>
+          <p className="text-xs text-muted-foreground">Ideal para lembrete de rotina</p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-muted-foreground text-xs font-medium">
+        <div className="space-y-2 p-5">
+          <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
             <span>Inatividade Crítica (&gt;180d)</span>
-            <AlertCircle className="h-4 w-4 text-rose-500" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-rose-600 dark:text-rose-400">{criticalInactive}</span>
-            <span className="text-xs text-muted-foreground">tutores</span>
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">Risco elevado de churn</p>
+          </p>
+          <p className="flex items-baseline gap-2">
+            <span className="text-3xl font-semibold tracking-tight text-foreground tabular-nums">{criticalInactive}</span>
+            <span className="text-sm text-muted-foreground">tutores</span>
+          </p>
+          <p className="text-xs text-muted-foreground">Risco elevado de churn</p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-muted-foreground text-xs font-medium">
+        <div className="space-y-2 p-5">
+          <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <span>Disparo Automatizado</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">Cron Semanal</span>
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">Fila BullMQ ativa com cota SaaS</p>
+          </p>
+          <p className="flex items-baseline gap-2">
+            <span className="text-3xl font-semibold tracking-tight text-foreground">Semanal</span>
+          </p>
+          <p className="text-xs text-muted-foreground">Cron semanal · fila BullMQ ativa com cota SaaS</p>
         </div>
       </div>
 
       {/* Barra de Filtro / Busca */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <input
-          type="search"
-          placeholder="Buscar tutor ou paciente..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="px-3.5 py-2 text-xs rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary w-full sm:w-80 shadow-xs"
-        />
+        <div className="relative w-full sm:w-80">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Buscar tutor ou paciente"
+            placeholder="Buscar tutor ou paciente..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30"
+          />
+        </div>
 
         <div className="text-xs text-muted-foreground self-center">
-          Exibindo <strong>{filteredCandidates.length}</strong> de <strong>{candidates.length}</strong> tutores
+          Exibindo <strong className="font-semibold text-foreground tabular-nums">{filteredCandidates.length}</strong> de <strong className="font-semibold text-foreground tabular-nums">{candidates.length}</strong> tutores
         </div>
       </div>
 
       {/* Tabela de Clientes Inativos */}
-      <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
         {isLoading ? (
           <div className="p-6 space-y-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-10 w-full rounded-lg bg-muted" />
+            <Skeleton className="h-12 w-full rounded-lg bg-muted" />
+            <Skeleton className="h-12 w-full rounded-lg bg-muted" />
+            <Skeleton className="h-12 w-full rounded-lg bg-muted" />
           </div>
         ) : filteredCandidates.length === 0 ? (
           <div className="p-12 text-center space-y-3">
-            <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-              <Sparkles className="h-6 w-6" />
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <h3 className="text-base font-semibold text-foreground">Nenhum cliente inativo encontrado</h3>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+            <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted-foreground">
               {searchQuery
                 ? 'Nenhum resultado corresponde à sua pesquisa.'
                 : 'Excelente! Todos os seus clientes visitaram a clínica nos últimos 90 dias.'}
@@ -251,14 +254,14 @@ export function ReengagementPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-muted/40 text-muted-foreground font-semibold border-b border-border uppercase tracking-wider text-[10px]">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead className="border-b border-border text-xs font-medium text-muted-foreground">
                 <tr>
-                  <th className="px-5 py-3.5">Nome do Tutor</th>
-                  <th className="px-5 py-3.5">Pet(s)</th>
-                  <th className="px-5 py-3.5">Última Visita</th>
-                  <th className="px-5 py-3.5">Tempo Inativo</th>
-                  <th className="px-5 py-3.5 text-right">Ação</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Nome do Tutor</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Pet(s)</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Última Visita</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Tempo Inativo</th>
+                  <th scope="col" className="px-5 py-3 font-medium text-right">Ação</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -273,21 +276,21 @@ export function ReengagementPage() {
                   return (
                     <tr
                       key={candidate.clientId}
-                      className="hover:bg-muted/20 transition-colors group"
+                      className="group transition-colors duration-150 hover:bg-accent/40"
                     >
                       {/* Tutor */}
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary" aria-hidden="true">
                             {candidate.clientName.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <span className="font-semibold text-foreground block group-hover:text-primary transition-colors">
+                            <span className="block font-semibold text-foreground transition-colors duration-150 group-hover:text-primary">
                               {candidate.clientName}
                             </span>
                             {(candidate.whatsapp || candidate.phone) && (
-                              <span className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
-                                <MessageSquare className="h-3 w-3 text-emerald-600" />
+                              <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                                <MessageSquare className="h-3 w-3 text-primary" aria-hidden="true" />
                                 {candidate.whatsapp || candidate.phone}
                               </span>
                             )}
@@ -297,33 +300,33 @@ export function ReengagementPage() {
 
                       {/* Pet */}
                       <td className="px-5 py-4">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] bg-muted font-medium text-foreground border border-border/60">
-                          <PawPrint className="h-3 w-3 text-primary" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-foreground">
+                          <PawPrint className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                           {candidate.petName}
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="text-muted-foreground">
                             ({candidate.species}{candidate.breed ? ` • ${candidate.breed}` : ''})
                           </span>
                         </span>
                       </td>
 
                       {/* Última Visita */}
-                      <td className="px-5 py-4 text-muted-foreground font-medium">
+                      <td className="px-5 py-4 text-muted-foreground">
                         <div className="flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span>{lastVisitFormatted}</span>
+                          <Calendar className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                          <span className="tabular-nums">{lastVisitFormatted}</span>
                         </div>
                       </td>
 
                       {/* Dias Inativo */}
                       <td className="px-5 py-4">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums ${
                             isCritical
-                              ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30'
-                              : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                              ? 'bg-destructive/10 text-destructive'
+                              : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
                           }`}
                         >
-                          <Clock className="h-3 w-3" />
+                          <Clock className="h-3 w-3" aria-hidden="true" />
                           {candidate.daysInactive} dias
                         </span>
                       </td>
@@ -333,9 +336,9 @@ export function ReengagementPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedCandidate(candidate)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 shadow-2xs transition-colors cursor-pointer"
+                          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-3 text-xs font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50 hover:border-primary/40 hover:text-primary"
                         >
-                          <Eye className="h-3.5 w-3.5" />
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Simular Mensagem</span>
                         </button>
                       </td>

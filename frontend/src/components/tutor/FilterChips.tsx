@@ -48,7 +48,7 @@ export function FilterChips({ activeFilter, onChange, counts }: FilterChipsProps
       {/* Left scroll fade indicator */}
       {canScrollLeft && (
         <div
-          className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white/90 to-transparent z-10 pointer-events-none rounded-l-xl transition-opacity duration-300"
+          className="pointer-events-none absolute bottom-0 left-0 top-0 z-10 w-8 rounded-l-lg bg-gradient-to-r from-card to-transparent transition-opacity duration-150"
           aria-hidden="true"
         />
       )}
@@ -67,12 +67,12 @@ export function FilterChips({ activeFilter, onChange, counts }: FilterChipsProps
               aria-label={`${f.label}: ${counts[f.type]} eventos`}
               onClick={() => onChange(f.type)}
               className={cn(
-                'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium shrink-0',
-                'transition-all duration-300 ease-out',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium',
+                'transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97]',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-card',
                 isSelected
-                  ? 'bg-primary text-primary-foreground shadow-md shadow-primary/15'
-                  : 'bg-white border border-border text-foreground hover:bg-accent hover:border-border/80 hover:shadow-sm',
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent/40',
               )}
             >
               <span aria-hidden="true">{f.icon}</span>
@@ -95,7 +95,7 @@ export function FilterChips({ activeFilter, onChange, counts }: FilterChipsProps
       {/* Right scroll fade indicator */}
       {canScrollRight && (
         <div
-          className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white/90 to-transparent z-10 pointer-events-none rounded-r-xl transition-opacity duration-300"
+          className="pointer-events-none absolute bottom-0 right-0 top-0 z-10 w-8 rounded-r-lg bg-gradient-to-l from-card to-transparent transition-opacity duration-150"
           aria-hidden="true"
         />
       )}

@@ -29,7 +29,7 @@ export function AttachmentsTab({
   const [isDragging, setIsDragging] = useState(false);
 
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-300">
+    <div className="space-y-6">
       {/* Dropzone de Upload */}
       <div
         onDragOver={(e) => {
@@ -44,11 +44,20 @@ export function AttachmentsTab({
             onUploadFiles(e.dataTransfer.files);
           }
         }}
+        role="button"
+        tabIndex={0}
+        aria-label="Enviar arquivo: arraste e solte ou pressione Enter para selecionar"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            document.getElementById('file-upload-input')?.click();
+          }
+        }}
         onClick={() => document.getElementById('file-upload-input')?.click()}
-        className={`relative flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all duration-300 ${
+        className={`relative flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed bg-card p-8 text-center transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.99] ${
           isDragging
-            ? 'border-primary bg-primary/5 scale-[1.01]'
-            : 'border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40'
+            ? 'border-primary bg-primary/5'
+            : 'border-border hover:border-primary/50 hover:bg-accent/40'
         }`}
       >
         <input
@@ -63,30 +72,26 @@ export function AttachmentsTab({
           className="hidden"
         />
 
-        <UploadCloud
-          className={`h-12 w-12 text-primary transition-transform duration-300 ${
-            isDragging ? 'scale-110 -translate-y-1' : ''
-          }`}
-        />
-        <h3 className="mt-4 text-base font-bold text-foreground">
+        <UploadCloud className="h-10 w-10 text-primary" aria-hidden="true" />
+        <h3 className="mt-4 font-heading text-base font-semibold tracking-tight text-foreground">
           Arraste e solte arquivos aqui, ou clique para fazer upload
         </h3>
-        <p className="mt-1.5 text-xs text-muted-foreground font-semibold">
+        <p className="mt-1 text-sm text-muted-foreground">
           Apenas arquivos PDF, PNG, JPG/JPEG e WEBP até 10 MB são aceitos.
         </p>
 
         {uploadProgress !== null && (
-          <div className="absolute inset-x-0 bottom-0 p-4 bg-background/90 rounded-b-2xl flex flex-col space-y-2 border-t border-border animate-in slide-in-from-bottom duration-300">
-            <div className="flex justify-between items-center text-xs font-bold text-foreground">
+          <div className="absolute inset-x-0 bottom-0 flex flex-col space-y-2 rounded-b-lg border-t border-border bg-card p-4">
+            <div className="flex items-center justify-between text-sm font-medium text-foreground">
               <span className="flex items-center gap-1.5">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
                 Fazendo upload do arquivo...
               </span>
-              <span>{uploadProgress}%</span>
+              <span className="tabular-nums">{uploadProgress}%</span>
             </div>
             <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
               <div
-                className="bg-primary h-1.5 rounded-full transition-all duration-300"
+                className="h-1.5 rounded-full bg-primary transition-[width] duration-150 ease-out-strong"
                 style={{ width: `${uploadProgress}%` }}
               />
             </div>
@@ -96,21 +101,21 @@ export function AttachmentsTab({
 
       {/* Lista de Anexos */}
       <div className="space-y-4">
-        <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-          <FileText className="h-5 w-5 text-primary" />
-          Arquivos Anexados
+        <h3 className="flex items-baseline gap-2 font-heading text-base font-semibold tracking-tight text-foreground">
+          Arquivos anexados
+          <span className="text-sm font-normal text-muted-foreground tabular-nums">{attachments.length}</span>
         </h3>
 
         {attachmentsLoading ? (
           <div className="flex flex-col gap-4">
-            <Skeleton className="h-16 w-full rounded-xl bg-card" />
-            <Skeleton className="h-16 w-full rounded-xl bg-card" />
+            <Skeleton className="h-20 w-full rounded-lg bg-muted" />
+            <Skeleton className="h-20 w-full rounded-lg bg-muted" />
           </div>
         ) : attachments.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center bg-muted/20 border border-dashed border-border rounded-2xl p-6">
-            <FileText className="h-10 w-10 text-muted-foreground/45 mb-2" />
-            <h4 className="text-sm font-bold text-foreground">Nenhum exame ou anexo localizado</h4>
-            <p className="text-xs text-muted-foreground max-w-sm mt-1">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-6 py-12 text-center">
+            <FileText className="mb-2 h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <h4 className="text-sm font-semibold text-foreground">Nenhum exame ou anexo localizado</h4>
+            <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">
               Arraste e solte seus arquivos PDF ou de imagem aqui, ou clique para fazer upload do primeiro anexo deste pet.
             </p>
           </div>
@@ -127,7 +132,7 @@ export function AttachmentsTab({
               return (
                 <div
                   key={att.id}
-                  className="group/card flex flex-col justify-between bg-card border border-border/80 hover:border-primary/20 hover:shadow-md rounded-2xl p-4 transition-all duration-200"
+                  className="group/card flex flex-col justify-between rounded-lg border border-border bg-card p-4 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:border-primary/40"
                 >
                   <div className="flex items-start gap-4">
                     {/* Thumbnail do Anexo */}
@@ -143,7 +148,7 @@ export function AttachmentsTab({
                       <div className="flex flex-col gap-0.5">
                         <h4
                           onClick={() => isImage && onOpenPreview(att)}
-                          className={`text-sm font-bold text-foreground truncate select-none leading-snug ${
+                          className={`truncate text-sm font-semibold leading-snug text-foreground select-none ${
                             isImage ? 'cursor-pointer hover:text-primary hover:underline' : ''
                           }`}
                           title={att.originalFileName}
@@ -151,7 +156,7 @@ export function AttachmentsTab({
                           {att.originalFileName}
                         </h4>
                         {att.notes && (
-                          <p className="text-xs text-muted-foreground/80 font-medium italic line-clamp-2 leading-relaxed">
+                          <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                             {att.notes}
                           </p>
                         )}
@@ -160,24 +165,24 @@ export function AttachmentsTab({
                       {/* Badges de Metadados */}
                       <div className="flex flex-wrap gap-1.5">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider uppercase border ${
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${
                             att.mimeType === 'application/pdf'
-                              ? 'bg-rose-500/5 text-rose-600 border-rose-500/10'
-                              : 'bg-indigo-500/5 text-indigo-600 border-indigo-500/10'
+                              ? 'border-destructive/25 bg-destructive/10 text-destructive'
+                              : 'border-primary/25 bg-primary/10 text-primary'
                           }`}
                         >
-                          {att.mimeType === 'application/pdf' ? 'Documento PDF' : 'IMAGEM'}
+                          {att.mimeType === 'application/pdf' ? 'Documento PDF' : 'Imagem'}
                         </span>
 
                         {att.clinicalRecordId && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wider uppercase bg-emerald-500/5 text-emerald-600 border border-emerald-500/10">
-                            Vínculo Clínico
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                            Vínculo clínico
                           </span>
                         )}
                       </div>
 
                       {/* Tamanho e Data */}
-                      <div className="flex items-center gap-2.5 text-[10px] text-muted-foreground/85 font-semibold">
+                      <div className="flex items-center gap-2.5 text-xs text-muted-foreground tabular-nums">
                         <span className="flex items-center gap-1">{displaySize}</span>
                         <span>•</span>
                         <span className="flex items-center gap-1">
@@ -188,8 +193,8 @@ export function AttachmentsTab({
                   </div>
 
                   {/* Ações */}
-                  <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between">
-                    <div className="text-[10px] text-muted-foreground/60 font-semibold select-none">
+                  <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
+                    <div className="text-xs text-muted-foreground select-none">
                       {att.mimeType.split('/')[1]?.toUpperCase()}
                     </div>
                     <div className="flex items-center gap-2">
@@ -198,7 +203,7 @@ export function AttachmentsTab({
                           onClick={() => onOpenPreview(att)}
                           variant="ghost"
                           size="sm"
-                          className="h-8 text-xs font-bold text-primary hover:bg-primary/10 hover:text-primary px-3 rounded-lg flex items-center gap-1"
+                          className="h-9 gap-1 rounded-lg px-3 text-sm font-medium text-primary hover:bg-primary/10 hover:text-primary"
                         >
                           Visualizar
                         </Button>
@@ -207,7 +212,7 @@ export function AttachmentsTab({
                         onClick={() => onDownloadAttachment(att)}
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg"
+                        className="h-9 w-9 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Baixar arquivo"
                         title="Baixar arquivo"
                       >
                         <Download className="h-4 w-4" />
@@ -216,7 +221,7 @@ export function AttachmentsTab({
                         onClick={() => onDeleteAttachment(att.id, att.originalFileName)}
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg"
+                        className="h-9 w-9 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label="Remover anexo"
                         title="Remover anexo"
                       >
                         <Trash2 className="h-4 w-4" />

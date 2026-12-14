@@ -5,10 +5,10 @@ import {
   Users,
   Sliders,
   ArrowRight,
-  Settings,
   Syringe,
   CreditCard,
 } from 'lucide-react'
+import { PageHeader } from '../../components/PageHeader'
 
 export function SettingsPage() {
   const cards = [
@@ -19,7 +19,7 @@ export function SettingsPage() {
       icon: CreditCard,
       active: true,
       badge: 'Ativo',
-      badgeClass: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+      badgeClass: 'bg-primary/10 text-primary border-primary/20',
     },
     {
       to: '/settings/messaging',
@@ -37,7 +37,7 @@ export function SettingsPage() {
       icon: Syringe,
       active: true,
       badge: 'Novo',
-      badgeClass: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
+      badgeClass: 'bg-primary/10 text-primary border-primary/20',
     },
     {
       to: '#',
@@ -46,7 +46,7 @@ export function SettingsPage() {
       icon: Building2,
       active: false,
       badge: 'Em Breve',
-      badgeClass: 'bg-muted text-muted-foreground border-border/80',
+      badgeClass: 'bg-muted text-muted-foreground border-border',
     },
     {
       to: '#',
@@ -55,7 +55,7 @@ export function SettingsPage() {
       icon: Users,
       active: false,
       badge: 'Em Breve',
-      badgeClass: 'bg-muted text-muted-foreground border-border/80',
+      badgeClass: 'bg-muted text-muted-foreground border-border',
     },
     {
       to: '#',
@@ -64,52 +64,62 @@ export function SettingsPage() {
       icon: Sliders,
       active: false,
       badge: 'Em Breve',
-      badgeClass: 'bg-muted text-muted-foreground border-border/80',
+      badgeClass: 'bg-muted text-muted-foreground border-border',
     },
   ]
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Header Section */}
-      <div className="border-b border-border/60 pb-5">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-          <Settings className="h-6 w-6 text-primary" />
-          Configurações da Clínica
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1.5">
-          Gerencie e personalize o funcionamento geral da clínica, controle acessos e integre serviços externos de comunicação.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Configurações da Clínica"
+        description="Gerencie e personalize o funcionamento geral da clínica, controle acessos e integre serviços externos de comunicação."
+      />
 
-      {/* Grid Layout of Premium Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {cards.map((card, idx) => {
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {cards.map((card) => {
           const Icon = card.icon
           const content = (
-            <div className="flex flex-col h-full justify-between">
+            <div className="flex h-full flex-col justify-between">
               <div className="space-y-4">
-                <div className="flex items-start justify-between">
-                  <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300 shadow-sm">
-                    <Icon className="h-5 w-5" />
+                <div className="flex items-start justify-between gap-3">
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${
+                      card.active
+                        ? 'bg-primary/10 text-primary'
+                        : 'bg-secondary text-muted-foreground'
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${card.badgeClass}`}>
+                  <span
+                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${card.badgeClass}`}
+                  >
                     {card.badge}
                   </span>
                 </div>
-                <div className="space-y-2">
-                  <h3 className="font-bold text-foreground text-base tracking-tight flex items-center gap-1.5 group-hover:text-primary transition-colors">
+                <div className="space-y-1.5">
+                  <h2
+                    className={`text-base font-semibold tracking-tight text-foreground ${
+                      card.active
+                        ? 'transition-colors duration-150 group-hover:text-primary'
+                        : ''
+                    }`}
+                  >
                     {card.title}
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
+                  </h2>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
                     {card.description}
                   </p>
                 </div>
               </div>
 
               {card.active && (
-                <div className="flex items-center gap-1 text-xs font-bold text-primary pt-4 group-hover:gap-2 transition-all">
+                <div className="flex items-center gap-1.5 pt-5 text-sm font-medium text-primary">
                   <span>Acessar configurações</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-150 ease-out-strong group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </div>
               )}
             </div>
@@ -118,9 +128,9 @@ export function SettingsPage() {
           if (card.active) {
             return (
               <Link
-                key={idx}
+                key={card.title}
                 to={card.to}
-                className="group block p-6 bg-card border border-border rounded-2xl hover:border-primary/40 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-pointer h-full"
+                className="group block h-full rounded-lg border border-border bg-card p-5 transition-[border-color,background-color,transform] duration-150 ease-out-strong hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]"
               >
                 {content}
               </Link>
@@ -129,8 +139,9 @@ export function SettingsPage() {
 
           return (
             <div
-              key={idx}
-              className="p-6 bg-card/65 border border-border/60 rounded-2xl opacity-75 select-none h-full relative overflow-hidden"
+              key={card.title}
+              aria-disabled="true"
+              className="h-full rounded-lg border border-border bg-muted/30 p-5"
             >
               {content}
             </div>

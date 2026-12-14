@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle, Info, MessageSquare, ShieldAlert, Sparkles } from 'lucide-react'
+import { AlertTriangle, CheckCircle, Info, Loader2, MessageSquare, ShieldAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { aiApi, type NoShowRiskEvaluation } from '../../lib/api'
 
@@ -84,8 +84,8 @@ export function NoShowRiskBadge({
 
   if (loading && !risk) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-muted/50 text-muted-foreground animate-pulse border border-border">
-        <Sparkles className="h-2.5 w-2.5 animate-spin" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[11px] font-medium leading-none text-muted-foreground">
+        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
         IA Risco...
       </span>
     )
@@ -119,21 +119,18 @@ export function NoShowRiskBadge({
       colorBadge: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
       dot: 'bg-emerald-500',
       icon: CheckCircle,
-      isPulsing: false,
     },
     MEDIUM: {
       label: 'Risco Médio',
       colorBadge: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25',
       dot: 'bg-amber-500',
       icon: AlertTriangle,
-      isPulsing: false,
     },
     HIGH: {
       label: 'Alto Risco',
       colorBadge: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40 font-semibold',
       dot: 'bg-rose-500',
       icon: ShieldAlert,
-      isPulsing: true,
     },
   }[risk.level]
 
@@ -141,25 +138,22 @@ export function NoShowRiskBadge({
 
   return (
     <div
-      className="relative inline-flex items-center"
+      className="relative inline-flex flex-wrap items-center gap-1.5"
       onMouseEnter={() => setShowTooltip(true)}
       onMouseLeave={() => setShowTooltip(false)}
       ref={tooltipRef}
     >
-      <div
-        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] border cursor-help transition-all shadow-xs ${
-          levelConfig.colorBadge
-        } ${levelConfig.isPulsing ? 'animate-pulse' : ''}`}
+      <button
+        type="button"
+        aria-label={`${levelConfig.label} de ausência, score de ${risk.score}%`}
+        onFocus={() => setShowTooltip(true)}
+        onBlur={() => setShowTooltip(false)}
+        className={`inline-flex min-h-7 cursor-help items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none transition-[background-color,border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${levelConfig.colorBadge}`}
       >
-        <span className="relative flex h-2 w-2">
-          {levelConfig.isPulsing && (
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-          )}
-          <span className={`relative inline-flex rounded-full h-2 w-2 ${levelConfig.dot}`} />
-        </span>
+        <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${levelConfig.dot}`} />
         <span>{levelConfig.label}</span>
-        <span className="text-[10px] opacity-75">({risk.score}%)</span>
-      </div>
+        <span className="tabular-nums opacity-80">({risk.score}%)</span>
+      </button>
 
       {/* Botão de Atalho "Enviar Lembrete WhatsApp" - exclusivo para HIGH */}
       {risk.level === 'HIGH' && (
@@ -167,17 +161,17 @@ export function NoShowRiskBadge({
           type="button"
           onClick={handleSendWhatsApp}
           title="Tutor com alto risco de ausência. Enviar lembrete direto via WhatsApp."
-          className="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-emerald-600/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition-[background-color,color,transform] duration-150 ease-out-strong hover:bg-emerald-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] dark:text-emerald-300"
         >
-          <MessageSquare className="h-3 w-3" />
+          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Lembrete WhatsApp</span>
         </button>
       )}
 
       {/* Tooltip Explicativo com detalhes e recomendação */}
       {showTooltip && (
-        <div className="absolute left-0 top-full mt-1.5 z-50 w-72 p-3 rounded-lg border border-border bg-popover/95 text-popover-foreground shadow-xl backdrop-blur-md text-xs animate-in fade-in-0 zoom-in-95 pointer-events-none">
-          <div className="flex items-center gap-2 mb-1.5 font-semibold text-foreground border-b border-border/50 pb-1">
+        <div className="pointer-events-none absolute left-0 top-full z-50 mt-1.5 w-72 rounded-lg border border-border bg-popover p-3.5 text-xs text-popover-foreground shadow-sm animate-in fade-in-0 duration-150">
+          <div className="mb-2 flex items-center gap-2 border-b border-border pb-2 font-semibold text-foreground">
             <Icon className="h-3.5 w-3.5 text-primary" />
             <span>Preditor de No-Show (IA)</span>
           </div>
@@ -185,11 +179,11 @@ export function NoShowRiskBadge({
           <div className="space-y-1 text-muted-foreground">
             <div className="flex justify-between items-center">
               <span>Score de Ausência:</span>
-              <strong className="text-foreground">{risk.score}%</strong>
+              <strong className="text-foreground tabular-nums">{risk.score}%</strong>
             </div>
             <div className="flex justify-between items-center">
               <span>Taxa Histórica:</span>
-              <strong className="text-foreground">{risk.stats.absenceRatePercentage}%</strong>
+              <strong className="text-foreground tabular-nums">{risk.stats.absenceRatePercentage}%</strong>
             </div>
             <div className="flex justify-between items-center">
               <span>Faltas anteriores:</span>
@@ -199,7 +193,7 @@ export function NoShowRiskBadge({
             </div>
           </div>
 
-          <div className="mt-2 pt-1.5 border-t border-border/50">
+          <div className="mt-2 border-t border-border pt-2">
             <p className="text-[11px] leading-relaxed text-foreground font-medium flex items-start gap-1">
               <Info className="h-3 w-3 text-primary shrink-0 mt-0.5" />
               <span>{risk.recommendation}</span>

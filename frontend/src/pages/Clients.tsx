@@ -70,120 +70,126 @@ export function Clients() {
   }, [clients, searchQuery])
 
   return (
-    <div className="space-y-8 animate-in fade-in-0 duration-500">
+    <div className="space-y-6">
       <PageHeader
         title="Diretório de Clientes"
         badge="Tutores Responsáveis"
         description="Gerencie os cadastros de clientes e tutores, contatos telefônicos, e-mails verificados e histórico de relacionamento."
         action={
-          <Button onClick={() => { setSelectedClient(null); setIsModalOpen(true); }} className="bg-primary text-primary-foreground font-semibold hover:opacity-90 shadow-sm gap-2">
-            <UserPlus className="h-4 w-4" />
+          <Button onClick={() => { setSelectedClient(null); setIsModalOpen(true); }} className="h-10 gap-2">
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
             Cadastrar Cliente
           </Button>
         }
       />
 
       {error && (
-        <div className="flex items-center gap-3 rounded-xl bg-destructive/15 border border-destructive/30 px-5 py-4 text-sm font-medium text-destructive-foreground shadow-sm">
-          <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
+        <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+          <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-card border border-border p-4 rounded-xl shadow-sm">
-        <div className="relative w-full sm:w-96">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <BaseInput
-            type="search"
-            placeholder="Buscar por nome do cliente, e-mail ou telefone..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-background border-border font-medium"
-          />
-        </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium self-end sm:self-auto shrink-0">
-          <span>Exibindo</span>
-          <span className="px-2 py-0.5 rounded bg-secondary text-foreground font-bold">{filteredClients.length}</span>
-          <span>de {clients.length} clientes</span>
-          <Button onClick={loadClients} variant="ghost" size="icon" title="Atualizar lista" className="ml-1 h-8 w-8 text-muted-foreground hover:text-foreground">
-            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-          </Button>
-        </div>
-      </div>
-
-      <Card className="border-border bg-card overflow-hidden">
-        <CardHeader className="border-b border-border/60 bg-card py-5 px-6 flex flex-row items-center justify-between">
+      <Card className="overflow-hidden border-border bg-card">
+        <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border px-5 py-4">
           <div>
-            <CardTitle className="text-lg font-semibold text-foreground flex items-center gap-2">
-              <Users className="h-5 w-5 text-primary" />
+            <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+              <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Banco de Dados de Tutores
             </CardTitle>
-            <CardDescription className="text-xs">Cadastros sincronizados em todas as estações de atendimento</CardDescription>
+            <CardDescription className="mt-0.5 text-xs">Cadastros sincronizados em todas as estações de atendimento</CardDescription>
           </div>
-          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary/10 border border-primary/15 text-xs font-semibold text-primary uppercase tracking-wide">
-            <CheckCircle2 className="h-3 w-3" />
+          <span className="hidden shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground sm:inline-flex">
+            <CheckCircle2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             Cadastros Ativos
           </span>
         </CardHeader>
 
+        {/* Filter and Search Bar */}
+        <div className="flex flex-col gap-3 border-b border-border px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:w-96">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <label className="sr-only" htmlFor="client-search">
+              Buscar por nome do cliente, e-mail ou telefone
+            </label>
+            <BaseInput
+              id="client-search"
+              type="search"
+              placeholder="Buscar por nome do cliente, e-mail ou telefone..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="h-10 rounded-lg bg-background pl-9 shadow-none"
+            />
+          </div>
+          <div className="flex shrink-0 items-center gap-2 self-end text-xs text-muted-foreground sm:self-auto">
+            <span>
+              Exibindo{' '}
+              <span className="font-semibold text-foreground tabular-nums">{filteredClients.length}</span>{' '}
+              de <span className="tabular-nums">{clients.length}</span> clientes
+            </span>
+            <Button onClick={loadClients} variant="ghost" size="icon" title="Atualizar lista" aria-label="Atualizar lista" className="h-9 w-9 text-muted-foreground hover:text-foreground">
+              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-muted/35 text-[11px] font-bold uppercase tracking-wide text-muted-foreground border-b border-border/80">
+              <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                 <tr>
-                  <th className="px-6 py-3.5 font-bold">Cliente / Tutor</th>
-                  <th className="px-6 py-3.5 font-bold">Endereço de E-mail</th>
-                  <th className="px-6 py-3.5 font-bold">Telefone de Contato</th>
-                  <th className="px-6 py-3.5 font-bold">Data de Cadastro</th>
-                  <th className="px-6 py-3.5 text-right font-bold">Ações</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Cliente / Tutor</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Endereço de E-mail</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Telefone de Contato</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Data de Cadastro</th>
+                  <th scope="col" className="px-5 py-3 text-right font-medium">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="divide-y divide-border">
                 {filteredClients.map((client) => (
-                  <tr key={client.id} className="group hover:bg-muted/40 transition-colors font-medium">
-                    <td className="px-6 py-4">
+                  <tr key={client.id} className="transition-[background-color] duration-150 ease-out-strong hover:bg-accent/40">
+                    <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 rounded-xl bg-primary/10 border border-primary/15 flex items-center justify-center font-semibold text-primary text-xs shadow-sm">
+                        <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                           {client.name.charAt(0).toUpperCase()}
                         </div>
-                        <span className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                        <span className="font-semibold text-foreground">
                           {client.name}
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-3.5">
                       {client.email ? (
-                        <div className="flex items-center gap-2 text-muted-foreground font-medium group-hover:text-slate-300 transition-colors">
-                          <Mail className="h-3.5 w-3.5 text-primary/65 shrink-0" />
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                           <span>{client.email}</span>
                         </div>
                       ) : (
-                        <span className="text-muted-foreground/60 italic text-xs">Não cadastrado</span>
+                        <span className="text-xs text-muted-foreground">Não cadastrado</span>
                       )}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-3.5">
                       {client.phone ? (
-                        <div className="flex items-center gap-2 text-muted-foreground font-medium group-hover:text-slate-300 transition-colors">
-                          <Phone className="h-3.5 w-3.5 text-primary/65 shrink-0" />
-                          <span>{client.phone}</span>
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Phone className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          <span className="tabular-nums">{client.phone}</span>
                         </div>
                       ) : (
-                        <span className="text-muted-foreground/60 italic text-xs">Não informado</span>
+                        <span className="text-xs text-muted-foreground">Não informado</span>
                       )}
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
-                        <Calendar className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>
                           {client.createdAt ? new Date(client.createdAt).toLocaleDateString([], { dateStyle: 'medium' }) : 'Desconhecida'}
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <Button onClick={() => { setSelectedClient(client); setIsModalOpen(true); }} variant="ghost" size="sm" className="text-muted-foreground hover:text-primary hover:bg-primary/10 gap-1 rounded-lg text-xs font-medium">
+                    <td className="px-5 py-3.5 text-right">
+                      <Button onClick={() => { setSelectedClient(client); setIsModalOpen(true); }} variant="outline" size="sm" className="h-9 gap-1 px-3 text-xs">
                         <span>Detalhes</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Button>
                     </td>
                   </tr>
@@ -193,7 +199,7 @@ export function Clients() {
           </div>
 
           {!isLoading && filteredClients.length === 0 && (
-            <div className="py-12">
+            <div className="p-5">
               <EmptyState
                 icon={Users}
                 title={searchQuery ? "Nenhum cliente encontrado na busca" : "Nenhum cliente cadastrado"}
@@ -205,9 +211,9 @@ export function Clients() {
           )}
 
           {isLoading && (
-            <div className="p-6 space-y-4">
+            <div className="space-y-3 p-5" aria-hidden="true">
               {[1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-16 w-full rounded-xl bg-card" />
+                <Skeleton key={i} className="h-12 w-full rounded-md bg-muted" />
               ))}
             </div>
           )}
@@ -334,7 +340,7 @@ function ClientModal({ clientToEdit, existingClients, onClose, onCreated }: Clie
     const cleanCpf = cpf.replace(/\D/g, '')
     if (cleanCpf === '') return null
     if (cleanCpf.length < 11) {
-      return <span className="text-xs text-amber-500 font-medium">CPF incompleto</span>
+      return <span className="text-xs font-medium text-amber-700 dark:text-amber-300">CPF incompleto</span>
     }
     if (!isCpfValid) {
       return <span className="text-xs text-destructive font-medium">CPF inválido</span>
@@ -342,7 +348,12 @@ function ClientModal({ clientToEdit, existingClients, onClose, onCreated }: Clie
     if (isCpfDuplicate) {
       return <span className="text-xs text-destructive font-medium">CPF já em uso nesta clínica</span>
     }
-    return <span className="text-xs text-emerald-500 font-medium">✓ CPF válido</span>
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+        CPF válido
+      </span>
+    )
   }, [cpf, isCpfValid, isCpfDuplicate])
 
   const isFormInvalid = useMemo(() => {
@@ -422,41 +433,49 @@ function ClientModal({ clientToEdit, existingClients, onClose, onCreated }: Clie
 
   return (
     <Modal title={clientToEdit ? 'Editar Cliente / Tutor' : 'Cadastrar Cliente / Tutor'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-6 pt-2 max-h-[80vh] overflow-y-auto pr-1">
+      <form onSubmit={handleSubmit} className="max-h-[80vh] space-y-5 overflow-y-auto pr-1 pt-1">
         {/* Navigation Tabs */}
-        <div className="flex border-b border-border text-xs font-semibold gap-1 mb-4 overflow-x-auto whitespace-nowrap">
+        <div className="mb-1 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border text-sm" role="tablist" aria-label="Seções do cadastro">
           <button
             type="button"
+            role="tab"
             onClick={() => setActiveTab('basics')}
-            className={`pb-2 px-3 border-b-2 transition-all ${
-              activeTab === 'basics' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'
+            aria-selected={activeTab === 'basics'}
+            className={`-mb-px min-h-11 border-b-2 px-3 py-2 font-medium transition-[color,border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+              activeTab === 'basics' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             Dados Básicos
           </button>
           <button
             type="button"
+            role="tab"
             onClick={() => setActiveTab('contacts')}
-            className={`pb-2 px-3 border-b-2 transition-all ${
-              activeTab === 'contacts' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'
+            aria-selected={activeTab === 'contacts'}
+            className={`-mb-px min-h-11 border-b-2 px-3 py-2 font-medium transition-[color,border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+              activeTab === 'contacts' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             Contatos
           </button>
           <button
             type="button"
+            role="tab"
             onClick={() => setActiveTab('address')}
-            className={`pb-2 px-3 border-b-2 transition-all ${
-              activeTab === 'address' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'
+            aria-selected={activeTab === 'address'}
+            className={`-mb-px min-h-11 border-b-2 px-3 py-2 font-medium transition-[color,border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+              activeTab === 'address' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             Endereço
           </button>
           <button
             type="button"
+            role="tab"
             onClick={() => setActiveTab('emergency')}
-            className={`pb-2 px-3 border-b-2 transition-all ${
-              activeTab === 'emergency' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'
+            aria-selected={activeTab === 'emergency'}
+            className={`-mb-px min-h-11 border-b-2 px-3 py-2 font-medium transition-[color,border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+              activeTab === 'emergency' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             Emergência
@@ -526,19 +545,19 @@ function ClientModal({ clientToEdit, existingClients, onClose, onCreated }: Clie
         )}
 
         {error && (
-          <div className="flex items-center gap-3 rounded-lg bg-destructive/15 border border-destructive/30 px-4 py-3 text-sm text-destructive font-medium">
-            <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
+          <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+            <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="pt-4 border-t border-border/60 flex items-center justify-end gap-3 font-semibold">
-          <Button type="button" variant="ghost" onClick={onClose}>
+        <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+          <Button type="button" variant="outline" className="h-10" onClick={onClose}>
             Cancelar
           </Button>
           <Button
             type="submit"
-            className="bg-primary text-primary-foreground font-semibold hover:opacity-90 shadow-sm"
+            className="h-10"
             disabled={isSubmitting || isFormInvalid}
           >
             {isSubmitting ? 'Salvando...' : clientToEdit ? 'Salvar Alterações' : 'Confirmar Cadastro'}
@@ -567,8 +586,8 @@ function Field({
   maxLength?: number
 }) {
   return (
-    <label className="block space-y-2 font-semibold">
-      <span className="block text-sm font-semibold text-foreground">
+    <label className="block space-y-1.5">
+      <span className="block text-sm font-medium text-foreground">
         {label} {required && <span className="text-primary">*</span>}
       </span>
       <BaseInput
@@ -578,7 +597,7 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         required={required}
         maxLength={maxLength}
-        className="bg-background border-border focus-visible:ring-primary font-medium h-10"
+        className="h-10 rounded-lg bg-background shadow-none"
       />
     </label>
   )

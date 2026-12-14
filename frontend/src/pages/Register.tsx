@@ -28,37 +28,37 @@ export function Register() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-background px-4 py-10 text-foreground font-sans selection:bg-primary/20 selection:text-primary">
-      <section className="w-full max-w-lg animate-in fade-in-0 duration-500">
-        <div className="mb-8 flex items-center gap-3 justify-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm font-bold">
-            <PawPrint className="h-7 w-7" />
+    <main className="grid min-h-screen place-items-center bg-background px-4 py-10 font-sans text-foreground">
+      <section className="w-full max-w-lg">
+        <div className="mb-8 flex items-center justify-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <PawPrint className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">VetOS AI</h1>
-            <p className="text-xs text-primary font-medium tracking-wide uppercase">Criação de ambiente hospitalar</p>
+            <h1 className="font-heading text-2xl font-semibold tracking-[-0.02em]">VetOS AI</h1>
+            <p className="text-sm text-muted-foreground">Criação de ambiente hospitalar</p>
           </div>
         </div>
 
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-border bg-card p-8 shadow-[0_22px_70px_-44px_rgba(0,0,0,0.75)] space-y-6"
+          className="space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
         >
-          <div className="flex items-center gap-3.5 pb-2 border-b border-border">
-            <div className="h-10 w-10 rounded-lg bg-primary/10 border border-primary/15 flex items-center justify-center text-primary shrink-0">
-              <Building2 className="h-5 w-5" />
+          <div className="flex items-center gap-3.5 border-b border-border pb-5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Building2 className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-xl font-semibold tracking-tight text-foreground">Cadastrar Clínica / Hospital</h2>
-              <p className="text-xs text-muted-foreground">Configure a unidade de atendimento e o primeiro administrador.</p>
+              <h2 className="font-heading text-xl font-semibold tracking-[-0.02em] text-foreground">Cadastrar Clínica / Hospital</h2>
+              <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">Configure a unidade de atendimento e o primeiro administrador.</p>
             </div>
           </div>
 
           <div className="space-y-4">
-            <label className="block space-y-2">
-              <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide">Nome da Unidade Veterinária</span>
+            <label className="block space-y-1.5">
+              <span className="block text-sm font-medium text-foreground">Nome da Unidade Veterinária</span>
               <input
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium outline-none transition placeholder:text-muted-foreground/60 focus:border-primary text-foreground shadow-sm"
+                className="w-full rounded-lg border border-input bg-background text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30 px-3.5 py-2.5"
                 placeholder="Hospital Veterinário Central"
                 value={clinicName}
                 onChange={(event) => setClinicName(event.target.value)}
@@ -66,10 +66,10 @@ export function Register() {
               />
             </label>
 
-            <label className="block space-y-2">
-              <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide">E-mail do Gestor / Responsável Técnico</span>
+            <label className="block space-y-1.5">
+              <span className="block text-sm font-medium text-foreground">E-mail do Gestor / Responsável Técnico</span>
               <input
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium outline-none transition placeholder:text-muted-foreground/60 focus:border-primary text-foreground shadow-sm"
+                className="w-full rounded-lg border border-input bg-background text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30 px-3.5 py-2.5"
                 type="email"
                 placeholder="diretor@hospitalvet.com.br"
                 value={email}
@@ -79,10 +79,10 @@ export function Register() {
               />
             </label>
 
-            <label className="block space-y-2">
-              <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wide">Senha de Segurança</span>
+            <label className="block space-y-1.5">
+              <span className="block text-sm font-medium text-foreground">Senha de Segurança</span>
               <input
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium outline-none transition placeholder:text-muted-foreground/60 focus:border-primary text-foreground shadow-sm"
+                className="w-full rounded-lg border border-input bg-background text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30 px-3.5 py-2.5"
                 type="password"
                 placeholder="Mínimo 6 caracteres"
                 value={password}
@@ -95,7 +95,7 @@ export function Register() {
           </div>
 
           {error && (
-            <div className="rounded-xl bg-destructive/15 border border-destructive/30 px-4 py-3 text-xs font-semibold text-destructive text-center animate-shake">
+            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
               {error}
             </div>
           )}
@@ -103,14 +103,14 @@ export function Register() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-primary px-4 py-3.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? 'Configurando ambiente...' : 'Criar Ambiente da Clínica'}
           </button>
 
-          <p className="text-center text-xs text-muted-foreground pt-2 border-t border-border">
+          <p className="border-t border-border pt-5 text-center text-sm text-muted-foreground">
             A unidade já possui cadastro?{' '}
-            <Link className="font-semibold text-primary hover:opacity-80 transition-colors" to="/login">
+            <Link className="font-semibold text-primary underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 rounded-sm" to="/login">
               Acessar painel
             </Link>
           </p>
