@@ -4,6 +4,7 @@ import { TutorLayout } from '../../components/tutor/TutorLayout';
 import { tutorApi } from '../../services/api/tutor';
 import type { TimelineEvent } from '../../services/api/tutor';
 import { cn } from '../../lib/utils';
+import { AlertCircle, ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { PetHeroCard } from '../../components/tutor/PetHeroCard';
 import { HealthSummary } from '../../components/tutor/HealthSummary';
 import { FilterChips, type FilterType } from '../../components/tutor/FilterChips';
@@ -33,25 +34,25 @@ function PetDetailsSkeleton() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Column (Hero & Resumos) */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="h-72 rounded-2xl bg-white border border-border p-6 animate-pulse space-y-4">
+            <div className="h-72 space-y-4 rounded-lg border border-border bg-card p-6 animate-pulse">
               <div className="h-24 w-24 rounded-full bg-muted mx-auto" />
               <div className="h-6 w-32 rounded-lg bg-muted mx-auto" />
               <div className="h-4 w-48 rounded bg-muted mx-auto" />
               <div className="h-4 w-40 rounded bg-muted mx-auto" />
             </div>
-            <div className="h-52 rounded-2xl bg-white border border-border p-6 animate-pulse space-y-4">
+            <div className="h-52 space-y-4 rounded-lg border border-border bg-card p-6 animate-pulse">
               <div className="h-5 w-36 rounded bg-muted" />
               <div className="grid grid-cols-2 gap-3">
-                <div className="h-16 rounded-xl bg-muted" />
-                <div className="h-16 rounded-xl bg-muted" />
-                <div className="h-16 rounded-xl bg-muted" />
-                <div className="h-16 rounded-xl bg-muted" />
+                <div className="h-16 rounded-lg bg-muted" />
+                <div className="h-16 rounded-lg bg-muted" />
+                <div className="h-16 rounded-lg bg-muted" />
+                <div className="h-16 rounded-lg bg-muted" />
               </div>
             </div>
           </div>
           {/* Right Column (Timeline) */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="h-12 w-72 rounded-xl bg-muted animate-pulse" />
+            <div className="h-12 w-72 rounded-lg bg-muted animate-pulse" />
             <div className="space-y-6 animate-pulse">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="flex gap-4">
@@ -76,17 +77,18 @@ function ErrorState({ message }: { message: string }) {
   return (
     <TutorLayout>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col items-center justify-center py-20 px-6 text-center bg-white rounded-2xl border border-border" role="alert">
-          <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-2xl" aria-hidden="true">
-            ⚠️
+        <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-card px-6 py-16 text-center" role="alert">
+          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <AlertCircle className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h3 className="text-base font-semibold text-foreground mb-1.5">{message}</h3>
-          <p className="text-sm text-muted-foreground mb-6 max-w-xs">Verifique se você possui permissão para acessar este pet ou tente novamente.</p>
+          <h3 className="mb-1.5 font-heading text-lg font-semibold tracking-[-0.02em] text-foreground">{message}</h3>
+          <p className="mb-6 max-w-sm text-sm leading-relaxed text-muted-foreground">Verifique se você possui permissão para acessar este pet ou tente novamente.</p>
           <Link
             to="/tutor"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           >
-            ← Voltar para meus pets
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Voltar para meus pets
           </Link>
         </div>
       </div>
@@ -226,10 +228,10 @@ export function TutorPetDetails() {
         <nav className="mb-6 flex justify-between items-center" aria-label="Navegação">
           <Link
             to="/tutor"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary/80 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md px-1 -ml-1"
+            className="-ml-1 inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-sm font-semibold text-primary underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
             aria-label="Voltar para a página inicial do tutor"
           >
-            <span aria-hidden="true">←</span>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Meus Pets
           </Link>
           <span className="text-xs text-muted-foreground hidden sm:inline">Portal do Tutor · Detalhes de Saúde</span>
@@ -251,10 +253,10 @@ export function TutorPetDetails() {
           </aside>
 
           {/* RIGHT COLUMN: Timeline with category chips and grouped events */}
-          <section className="lg:col-span-7 space-y-5 bg-white/50 rounded-2xl p-5 sm:p-6 border border-border/40" aria-label="Diário de Saúde">
+          <section className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6 lg:col-span-7" aria-label="Diário de Saúde">
             <div>
-              <h2 className="text-xl font-bold text-foreground">Diário de Saúde</h2>
-              <p className="text-sm text-muted-foreground mt-0.5 mb-4">Acompanhe o histórico de cuidados do seu pet.</p>
+              <h2 className="font-heading text-xl font-semibold tracking-[-0.02em] text-foreground">Diário de Saúde</h2>
+              <p className="mb-4 mt-1 text-sm leading-relaxed text-muted-foreground">Acompanhe o histórico de cuidados do seu pet.</p>
             </div>
 
             {/* Filter chips */}
@@ -267,7 +269,7 @@ export function TutorPetDetails() {
             {/* Event list with filter transition */}
             <div
               key={activeFilter}
-              className="animate-in fade-in-0 duration-300"
+              className="animate-in fade-in-0 duration-150"
             >
               {filteredEvents.length === 0 ? (
                 <EmptyTimelineState petName={pet.name} />
@@ -284,7 +286,7 @@ export function TutorPetDetails() {
                             {/* Timeline vertical connector */}
                             {idx !== events.length - 1 && (
                               <span
-                                className="absolute left-5 top-12 -ml-px h-[calc(100%-8px)] w-0.5 bg-gradient-to-b from-border/60 to-border/20"
+                                className="absolute left-5 top-12 -ml-px h-[calc(100%-8px)] w-px bg-border"
                                 aria-hidden="true"
                               />
                             )}
@@ -300,15 +302,13 @@ export function TutorPetDetails() {
 
                               {/* Content Card */}
                               <div className={cn(
-                                'min-w-0 flex-1 rounded-xl p-4',
-                                'bg-white border border-border/60',
-                                'transition-all duration-300 ease-out',
-                                'hover:border-primary/30 hover:shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]',
-                                'focus-within:border-primary/30 focus-within:shadow-sm',
+                                'min-w-0 flex-1 rounded-lg border border-border bg-background p-4',
+                                'transition-[border-color] duration-150 ease-out-strong',
+                                'hover:border-primary/40 focus-within:border-primary/40',
                               )}>
                                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                                   <div className="flex items-center gap-2 min-w-0">
-                                    <span className="text-sm font-bold text-foreground truncate">
+                                    <span className="truncate text-sm font-semibold text-foreground">
                                       {event.title}
                                     </span>
                                     {event.type === 'APPOINTMENT' && (
@@ -332,7 +332,7 @@ export function TutorPetDetails() {
                                 </div>
 
                                 {event.subtitle && (
-                                  <p className="mt-1 text-xs font-semibold text-primary/90">
+                                  <p className="mt-1 text-sm font-medium text-primary">
                                     {event.subtitle}
                                   </p>
                                 )}
@@ -351,15 +351,13 @@ export function TutorPetDetails() {
                                       rel="noopener noreferrer"
                                       aria-label={`${event.action.label} (abre em nova aba)`}
                                       className={cn(
-                                        'inline-flex items-center gap-1.5 rounded-lg border border-border bg-background',
-                                        'px-3 py-1.5 text-sm font-semibold text-foreground',
-                                        'hover:bg-accent hover:border-border/80 hover:shadow-sm',
-                                        'transition-all duration-200',
-                                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                                        'inline-flex h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3',
+                                        'text-sm font-semibold text-foreground hover:border-primary/40 hover:bg-accent/40',
+                                        'transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70',
                                       )}
                                     >
                                       {event.action.label}
-                                      <span className="text-muted-foreground text-xs" aria-hidden="true">↗</span>
+                                      <ArrowUpRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                                     </a>
                                   </div>
                                 )}

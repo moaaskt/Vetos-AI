@@ -82,19 +82,21 @@ export function ShareDocumentModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-fade-in">
-      <div className="bg-white rounded-2xl max-w-md w-full border border-slate-100 shadow-xl overflow-hidden flex flex-col animate-scale-up">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 animate-in fade-in-0 duration-200">
+      <div className="flex w-full max-w-md flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-sm animate-in fade-in-0 zoom-in-98 duration-200">
         {/* Header */}
-        <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+        <div className="flex items-center justify-between border-b border-border p-6">
           <div>
-            <h3 className="text-base font-bold text-slate-800">Enviar ao Tutor</h3>
-            <p className="text-[11px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">
+            <h3 className="font-heading text-base font-semibold tracking-[-0.02em] text-foreground">Enviar ao Tutor</h3>
+            <p className="mt-0.5 text-sm text-muted-foreground">
               Compartilhar documento do(a) {petName}
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 transition-colors w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center font-bold"
+            aria-label="Fechar"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-[transform,background-color,color] duration-150 ease-out-strong hover:bg-accent hover:text-foreground active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
           >
             ✕
           </button>
@@ -104,10 +106,10 @@ export function ShareDocumentModal({
         <form onSubmit={handleShare} className="p-6 space-y-6">
           {feedback && (
             <div
-              className={`p-4 rounded-xl text-xs font-semibold leading-relaxed border ${
+              className={`rounded-lg border px-4 py-3 text-sm font-medium leading-relaxed ${
                 feedback.type === 'success'
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-100'
-                  : 'bg-rose-50 text-rose-800 border-rose-100'
+                  ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  : 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300'
               }`}
             >
               {feedback.type === 'success' ? '✓ ' : '⚠ '}
@@ -116,18 +118,18 @@ export function ShareDocumentModal({
           )}
 
           <div className="space-y-4">
-            <p className="text-xs text-slate-500 font-semibold leading-relaxed">
-              Selecione os canais de envio para o tutor <strong className="text-slate-700">{tutorName}</strong>:
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Selecione os canais de envio para o tutor <strong className="font-semibold text-foreground">{tutorName}</strong>:
             </p>
 
             {/* Opção Email */}
             <label
-              className={`flex items-start gap-4 p-4 rounded-xl border transition-all select-none ${
+              className={`flex select-none items-start gap-3 rounded-lg border p-4 transition-[background-color,border-color] duration-150 ease-out-strong focus-within:ring-2 focus-within:ring-ring/70 ${
                 !hasEmail
-                  ? 'bg-slate-50 border-slate-150 cursor-not-allowed opacity-60'
+                  ? 'cursor-not-allowed border-border bg-muted/40 opacity-60'
                   : emailChecked
-                  ? 'border-emerald-500 bg-emerald-50/10 cursor-pointer'
-                  : 'border-slate-200 hover:border-slate-350 cursor-pointer bg-white'
+                  ? 'cursor-pointer border-primary/50 bg-primary/5'
+                  : 'cursor-pointer border-border bg-card hover:border-primary/40 hover:bg-accent/40'
               }`}
             >
               <input
@@ -135,16 +137,16 @@ export function ShareDocumentModal({
                 disabled={!hasEmail || sharing}
                 checked={emailChecked}
                 onChange={(e) => setEmailChecked(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed"
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-input bg-card accent-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:cursor-not-allowed"
               />
               <div className="space-y-1 min-w-0">
-                <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   📧 Enviar por E-mail
                 </p>
                 {hasEmail ? (
-                  <p className="text-xs text-slate-500 font-medium truncate select-all">{tutorEmail}</p>
+                  <p className="truncate text-sm tabular-nums text-muted-foreground select-all">{tutorEmail}</p>
                 ) : (
-                  <p className="text-[11px] text-rose-500 font-semibold flex items-center gap-1">
+                  <p className="flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-300">
                     ⚠ E-mail não cadastrado no tutor
                   </p>
                 )}
@@ -153,12 +155,12 @@ export function ShareDocumentModal({
 
             {/* Opção WhatsApp */}
             <label
-              className={`flex items-start gap-4 p-4 rounded-xl border transition-all select-none ${
+              className={`flex select-none items-start gap-3 rounded-lg border p-4 transition-[background-color,border-color] duration-150 ease-out-strong focus-within:ring-2 focus-within:ring-ring/70 ${
                 !hasPhone
-                  ? 'bg-slate-50 border-slate-150 cursor-not-allowed opacity-60'
+                  ? 'cursor-not-allowed border-border bg-muted/40 opacity-60'
                   : whatsappChecked
-                  ? 'border-emerald-500 bg-emerald-50/10 cursor-pointer'
-                  : 'border-slate-200 hover:border-slate-350 cursor-pointer bg-white'
+                  ? 'cursor-pointer border-primary/50 bg-primary/5'
+                  : 'cursor-pointer border-border bg-card hover:border-primary/40 hover:bg-accent/40'
               }`}
             >
               <input
@@ -166,16 +168,16 @@ export function ShareDocumentModal({
                 disabled={!hasPhone || sharing}
                 checked={whatsappChecked}
                 onChange={(e) => setWhatsappChecked(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed"
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-input bg-card accent-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:cursor-not-allowed"
               />
               <div className="space-y-1 min-w-0">
-                <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                   💬 Enviar por WhatsApp
                 </p>
                 {hasPhone ? (
-                  <p className="text-xs text-slate-500 font-medium truncate select-all">{tutorPhone}</p>
+                  <p className="truncate text-sm tabular-nums text-muted-foreground select-all">{tutorPhone}</p>
                 ) : (
-                  <p className="text-[11px] text-rose-500 font-semibold flex items-center gap-1">
+                  <p className="flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-300">
                     ⚠ Telefone não cadastrado no tutor
                   </p>
                 )}
@@ -184,23 +186,23 @@ export function ShareDocumentModal({
           </div>
 
           {/* Footer */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex justify-end gap-2 border-t border-border pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={sharing}
-              className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg text-xs font-bold transition-all disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-medium text-foreground transition-[transform,background-color,color,border-color] duration-150 ease-out-strong hover:bg-accent hover:text-accent-foreground active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={sharing || (!emailChecked && !whatsappChecked)}
-              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 disabled:opacity-50 disabled:bg-slate-300 disabled:cursor-not-allowed"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-[transform,background-color] duration-150 ease-out-strong hover:bg-primary/90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-popover disabled:pointer-events-none disabled:opacity-50"
             >
               {sharing ? (
                 <>
-                  <span className="inline-block animate-spin h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full mr-1"></span>
+                  <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent"></span>
                   Enviando...
                 </>
               ) : (

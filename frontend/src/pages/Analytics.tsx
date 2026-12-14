@@ -1,11 +1,18 @@
-import { BarChart3, RefreshCw, AlertCircle } from 'lucide-react'
+import { RefreshCw, AlertCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type AnalyticsOverview, type AnalyticsTrends } from '../lib/api'
 import { Button } from '../components/ui/button'
 import { Skeleton } from '../components/ui/skeleton'
+import { PageHeader } from '../components/PageHeader'
 import { OverviewTab } from '../components/analytics/OverviewTab'
 import { TrendsTab } from '../components/analytics/TrendsTab'
 import { AlertsActionsTab } from '../components/analytics/AlertsActionsTab'
+
+const tabs = [
+  { id: 'overview', label: 'Visão Geral' },
+  { id: 'trends', label: 'Tendências (30 dias)' },
+  { id: 'alerts', label: 'Alertas & Ações' },
+] as const
 
 export function Analytics() {
   const [overviewData, setOverviewData] = useState<AnalyticsOverview | null>(null)
@@ -37,22 +44,26 @@ export function Analytics() {
 
   if (isLoading) {
     return (
-      <div className="space-y-8 animate-in fade-in-0 duration-500">
-        <div className="flex items-center justify-between pb-2">
+      <div className="space-y-6" aria-busy="true">
+        <div className="flex items-center justify-between border-b border-border pb-5">
           <div className="space-y-2">
-            <Skeleton className="h-8 w-48 rounded bg-muted" />
-            <Skeleton className="h-4 w-72 rounded bg-muted" />
+            <Skeleton className="h-8 w-48 rounded-md bg-muted" />
+            <Skeleton className="h-4 w-72 rounded-md bg-muted" />
           </div>
-          <Skeleton className="h-10 w-32 rounded bg-muted" />
+          <Skeleton className="h-10 w-32 rounded-lg bg-muted" />
         </div>
-        <div className="flex gap-2 border-b border-border/60 pb-px">
+        <div className="flex gap-2 border-b border-border pb-px">
           {[1, 2, 3].map((n) => (
-            <Skeleton key={n} className="h-10 w-32 rounded-t-lg bg-muted" />
+            <Skeleton key={n} className="h-10 w-32 rounded-t-md bg-muted" />
           ))}
         </div>
-        <div className="grid gap-6 md:grid-cols-4">
+        <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((n) => (
-            <Skeleton key={n} className="h-32 rounded-2xl bg-muted" />
+            <div key={n} className="space-y-3 bg-card p-5">
+              <Skeleton className="h-4 w-28 rounded-md bg-muted" />
+              <Skeleton className="h-9 w-20 rounded-md bg-muted" />
+              <Skeleton className="h-3 w-24 rounded-md bg-muted" />
+            </div>
           ))}
         </div>
       </div>
@@ -62,11 +73,18 @@ export function Analytics() {
   if (error || !overviewData || !trendsData) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center gap-3 rounded-xl bg-destructive/15 border border-destructive/30 px-5 py-4 text-sm font-medium text-destructive-foreground shadow-sm max-w-2xl">
-          <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
+        <PageHeader
+          title="Relatórios Operacionais"
+          description="Indicadores gerenciais atualizados em tempo real com base no histórico da clínica."
+        />
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground"
+        >
+          <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
           <span>{error || 'Ocorreu um erro ao buscar dados analíticos.'}</span>
         </div>
-        <Button onClick={loadAnalytics} variant="outline" className="border-border hover:border-primary/30 font-semibold">
+        <Button onClick={loadAnalytics} variant="outline" className="h-10">
           Tentar novamente
         </Button>
       </div>
@@ -74,64 +92,38 @@ export function Analytics() {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in-0 duration-500">
-      {/* Title & Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground flex items-center gap-3">
-            <BarChart3 className="h-8 w-8 text-primary" />
-            Relatórios Operacionais
-          </h1>
-          <p className="text-sm text-muted-foreground font-normal mt-1">
-            Indicadores gerenciais atualizados em tempo real com base no histórico da clínica.
-          </p>
-        </div>
-        <Button 
-          onClick={loadAnalytics} 
-          variant="outline" 
-          className="self-start sm:self-center border-border hover:bg-muted font-semibold gap-2 transition-all hover:scale-[1.02]"
-        >
-          <RefreshCw className="h-4 w-4" />
-          Atualizar Dados
-        </Button>
+    <div className="space-y-6">
+      <PageHeader
+        title="Relatórios Operacionais"
+        description="Indicadores gerenciais atualizados em tempo real com base no histórico da clínica."
+        action={
+          <Button onClick={loadAnalytics} variant="outline" className="h-10 gap-2">
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Atualizar Dados
+          </Button>
+        }
+      />
+
+      <div role="tablist" aria-label="Relatórios" className="flex gap-1 overflow-x-auto border-b border-border">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-sm transition-[color,border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+              activeTab === tab.id
+                ? 'border-primary font-semibold text-primary'
+                : 'border-transparent font-medium text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      {/* Tabs Navigation */}
-      <div className="flex border-b border-border/60 gap-1.5 scrollbar-none overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('overview')}
-          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all whitespace-nowrap outline-none ${
-            activeTab === 'overview'
-              ? 'border-primary text-primary font-bold'
-              : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30'
-          }`}
-        >
-          Visão Geral
-        </button>
-        <button
-          onClick={() => setActiveTab('trends')}
-          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all whitespace-nowrap outline-none ${
-            activeTab === 'trends'
-              ? 'border-primary text-primary font-bold'
-              : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30'
-          }`}
-        >
-          Tendências (30 dias)
-        </button>
-        <button
-          onClick={() => setActiveTab('alerts')}
-          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition-all whitespace-nowrap outline-none ${
-            activeTab === 'alerts'
-              ? 'border-primary text-primary font-bold'
-              : 'border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30'
-          }`}
-        >
-          Alertas & Ações
-        </button>
-      </div>
-
-      {/* Tab Contents */}
-      <div className="focus:outline-none">
+      <div>
         {activeTab === 'overview' && <OverviewTab data={overviewData} />}
         {activeTab === 'trends' && <TrendsTab trends={trendsData} />}
         {activeTab === 'alerts' && <AlertsActionsTab trends={trendsData} />}

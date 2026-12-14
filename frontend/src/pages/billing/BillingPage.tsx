@@ -43,16 +43,16 @@ export function BillingPage() {
   function getPlanIcon(name: string) {
     switch (name?.toLowerCase()) {
       case 'enterprise':
-        return <Crown className="h-6 w-6 text-amber-500" />;
+        return <Crown className="h-6 w-6 text-primary" aria-hidden="true" />;
       case 'professional':
-        return <Sparkles className="h-6 w-6 text-indigo-500" />;
+        return <Sparkles className="h-6 w-6 text-primary" aria-hidden="true" />;
       default:
-        return <Zap className="h-6 w-6 text-sky-500" />;
+        return <Zap className="h-6 w-6 text-primary" aria-hidden="true" />;
     }
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+    <div className="space-y-6">
       {/* Header */}
       <PageHeader
         title="Faturamento & Assinatura SaaS"
@@ -65,17 +65,17 @@ export function BillingPage() {
               size="sm"
               onClick={loadSubscription}
               disabled={isLoading}
-              className="h-9 gap-1.5 text-xs"
+              className="h-9 gap-1.5"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
               Atualizar
             </Button>
             <Button
               size="sm"
               onClick={() => setIsModalOpen(true)}
-              className="h-9 gap-1.5 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
+              className="h-9 gap-1.5"
             >
-              <CreditCard className="h-3.5 w-3.5" />
+              <CreditCard className="h-4 w-4" aria-hidden="true" />
               Trocar de Plano
             </Button>
           </div>
@@ -83,39 +83,40 @@ export function BillingPage() {
       />
 
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center p-12 bg-card rounded-xl border border-border">
-          <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" />
+        <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-card px-6 py-16" aria-busy="true">
+          <Loader2 className="mb-3 h-6 w-6 animate-spin text-primary" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">
             Carregando cotas e faturamento da clínica...
           </p>
         </div>
       ) : error ? (
-        <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 dark:text-rose-400 text-sm flex items-center justify-between">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
           <span>{error}</span>
           <Button size="sm" variant="outline" onClick={loadSubscription}>
             Tentar Novamente
           </Button>
         </div>
       ) : data ? (
-        <div className="space-y-6 animate-in fade-in-50 duration-200">
+        <div className="space-y-6">
           {/* Card de Resumo do Plano Atual */}
-          <Card className="border-border/80 shadow-xs relative overflow-hidden bg-gradient-to-r from-card via-card to-primary/5">
-            <CardContent className="p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <Card className="border-border bg-card">
+            <CardContent className="flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3.5">
-                <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10">
                   {getPlanIcon(data.plan.name)}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-bold text-foreground">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground">
                       Plano {data.plan.name}
                     </h2>
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
                       Assinatura Ativa
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    ID da Assinatura: <span className="font-mono text-[11px]">{data.subscriptionId}</span>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    ID da Assinatura: <span className="font-mono text-[11px] tabular-nums">{data.subscriptionId}</span>
                   </p>
                 </div>
               </div>
@@ -124,7 +125,7 @@ export function BillingPage() {
                 <Button
                   size="sm"
                   onClick={() => setIsModalOpen(true)}
-                  className="text-xs font-semibold h-8"
+                  className="h-9"
                 >
                   Fazer Upgrade / Trocar
                 </Button>
@@ -133,9 +134,9 @@ export function BillingPage() {
           </Card>
 
           {/* Medidores de Recursos (Resource Usage Meter) */}
-          <div className="space-y-2">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-primary" />
+          <div className="space-y-3">
+            <h3 className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+              <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Consumo de Recursos & Limites Contratados
             </h3>
             <ResourceUsageMeter
@@ -145,33 +146,33 @@ export function BillingPage() {
           </div>
 
           {/* Seção Informativa de Políticas SaaS */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-            <div className="p-4 bg-card rounded-xl border border-border/70 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                <HelpCircle className="h-4 w-4 text-primary" />
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3">
+            <div className="space-y-2 bg-card p-5">
+              <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <HelpCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 Como funcionam as cotas de equipe?
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
+              </h4>
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 Cada veterinário ou recepcionista cadastrado com acesso ao sistema ocupa 1 assento de equipe. Ao atingir o teto contratado, novos convites são temporariamente bloqueados até que seja feito o upgrade ou exclusão de membros inativos.
               </p>
             </div>
 
-            <div className="p-4 bg-card rounded-xl border border-border/70 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                <HelpCircle className="h-4 w-4 text-sky-500" />
+            <div className="space-y-2 bg-card p-5">
+              <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <HelpCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 Renovação mensal de notificações
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
+              </h4>
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 Os envios de lembretes via Meta WhatsApp Oficial e E-mail são contabilizados mensalmente e resetados automaticamente no primeiro dia de cada mês às 00:00 UTC. Lembretes manuais e agendamentos respeitam o mesmo teto.
               </p>
             </div>
 
-            <div className="p-4 bg-card rounded-xl border border-border/70 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                <HelpCircle className="h-4 w-4 text-purple-500" />
+            <div className="space-y-2 bg-card p-5">
+              <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <HelpCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 Armazenamento de exames e laudos
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
+              </h4>
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 PDFs, imagens médicas e termos de consentimento assinados ficam armazenados em servidores isolados para cada clínica. O espaço total contratado pode ser expandido a qualquer momento sem interrupção dos serviços.
               </p>
             </div>

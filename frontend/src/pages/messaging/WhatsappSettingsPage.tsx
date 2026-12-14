@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  MessageSquare,
   Loader2,
   Lock,
   CheckCircle,
@@ -139,84 +138,82 @@ export function WhatsappSettingsPage() {
   const isChannelEnabled = !!config?.whatsappEnabled
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto animate-in fade-in duration-300">
+    <div className="mx-auto max-w-4xl space-y-6">
       {/* Alerta Global */}
       {alert && (
         <div
-          className={`fixed top-4 right-4 z-50 p-4 rounded-xl shadow-lg flex items-center gap-3 border transition-all animate-in fade-in slide-in-from-top duration-300 ${
-            alert.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-              : 'bg-destructive/10 border-destructive/20 text-destructive'
+          role="status"
+          className={`fixed right-4 top-4 z-50 flex max-w-sm items-center gap-3 rounded-lg border bg-card px-4 py-3 text-foreground animate-in fade-in slide-in-from-top-2 duration-150 ease-out-strong ${
+            alert.type === 'success' ? 'border-primary/40' : 'border-destructive/40'
           }`}
         >
-          {alert.type === 'success' ? <CheckCircle className="h-5 w-5 animate-bounce" /> : <XCircle className="h-5 w-5 animate-pulse" />}
+          {alert.type === 'success' ? <CheckCircle className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> : <XCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />}
           <span className="text-sm font-semibold">{alert.message}</span>
         </div>
       )}
 
       {/* Header Area */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-5">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 md:flex-row md:items-end">
         <div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-            <Link to="/settings" className="hover:text-foreground transition-colors cursor-pointer">Configurações</Link>
+            <Link to="/settings" className="hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 rounded-sm">Configurações</Link>
             <span>/</span>
-            <Link to="/settings/messaging" className="hover:text-foreground transition-colors cursor-pointer">Mensageria</Link>
+            <Link to="/settings/messaging" className="hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 rounded-sm">Mensageria</Link>
             <span>/</span>
             <span className="text-foreground font-medium">WhatsApp</span>
           </div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-              <MessageSquare className="h-6 w-6 text-emerald-500" />
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground">
               Meta WhatsApp Cloud API (Oficial)
             </h1>
             {isChannelEnabled ? (
-              <span className="inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-3 py-1 rounded-full text-xs font-semibold">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
                 Ativo
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 px-3 py-1 rounded-full text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
                 Modo Simulação (Mock)
               </span>
             )}
           </div>
-          <p className="text-sm text-muted-foreground mt-1.5">
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Conexão direta com a Graph API v20.0 da Meta sem risco de banimentos.
           </p>
         </div>
         <Link
           to="/settings/messaging"
-          className="px-4 py-2 text-xs font-bold border border-border hover:bg-muted/80 rounded-xl text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50 shrink-0"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Voltar ao Hub
         </Link>
       </div>
 
       {isLoadingConfig ? (
-        <div className="p-12 flex flex-col items-center justify-center text-muted-foreground gap-3 bg-card rounded-2xl border border-border shadow-sm">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-card px-6 py-12 text-sm text-muted-foreground">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
           <span>Carregando configurações da Meta Cloud API...</span>
         </div>
       ) : (
         <div className="space-y-6">
           {/* Informação sobre Fallback Centralizado */}
-          <div className="bg-card rounded-2xl border border-border p-5 space-y-3">
-            <div className="flex items-center gap-2.5 font-semibold text-foreground text-sm">
-              <ShieldCheck className="h-4 w-4 text-emerald-500" />
+          <div className="space-y-3 rounded-lg border border-border bg-card p-5 sm:p-6">
+            <div className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+              <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span>Hierarquia de Credenciais e Multi-Tenant</span>
             </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
               O VetOS AI opera com <strong>fallback inteligente</strong>: se a sua clínica preencher suas credenciais próprias abaixo (Phone Number ID e Token permanente), todas as mensagens serão enviadas sob o seu número da Meta. Se este formulário for mantido vazio, o sistema utilizará automaticamente as credenciais centrais do provedor VetOS AI.
             </p>
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-medium text-foreground">Provedor ativo no momento:</span>
               {hasClinicCustomCredentials ? (
-                <span className="bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded font-bold">
+                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
                   Número Exclusivo da Clínica
                 </span>
               ) : (
-                <span className="bg-muted text-muted-foreground border border-border px-2 py-0.5 rounded font-bold">
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
                   Credencial Central do Sistema (VetOS AI)
                 </span>
               )}
@@ -224,17 +221,17 @@ export function WhatsappSettingsPage() {
           </div>
 
           {/* Configuração de Credenciais */}
-          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-4">
-            <div className="flex items-start justify-between gap-4 border-b border-border/50 pb-4">
+          <div className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
               <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded-full bg-emerald-500/10 border border-emerald-500 flex items-center justify-center font-bold text-xs text-emerald-500">
-                  <KeyRound className="h-4 w-4" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <KeyRound className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
+                  <h3 className="text-base font-semibold tracking-tight text-foreground">
                     Credenciais Meta WhatsApp Cloud API
                   </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                     Preencha caso sua clínica possua conta Business própria no Meta for Developers.
                   </p>
                 </div>
@@ -243,18 +240,18 @@ export function WhatsappSettingsPage() {
               {!isEditing && (
                 <button
                   onClick={() => setIsEditing(true)}
-                  className="px-3 py-1.5 rounded-lg border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
                 >
-                  <Edit2 className="h-3.5 w-3.5" />
+                  <Edit2 className="h-4 w-4" aria-hidden="true" />
                   Editar Credenciais
                 </button>
               )}
             </div>
 
             {isEditing ? (
-              <form onSubmit={handleSaveConfig} className="space-y-4 max-w-2xl animate-in slide-in-from-top-2 duration-300">
-                <div className="flex items-center justify-between py-2 bg-muted/20 px-3 rounded-lg border border-border/40">
-                  <span className="text-xs font-semibold text-foreground">Habilitar canal real de WhatsApp</span>
+              <form onSubmit={handleSaveConfig} className="max-w-2xl space-y-5 animate-in fade-in slide-in-from-top-2 duration-150 ease-out-strong">
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/40 px-4 py-3">
+                  <span className="text-sm font-medium text-foreground">Habilitar canal real de WhatsApp</span>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
                       type="checkbox"
@@ -262,115 +259,118 @@ export function WhatsappSettingsPage() {
                       onChange={(e) => setWhatsappEnabled(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-10 h-6 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                    <div className="w-10 h-6 bg-muted peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-ring/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-transform after:duration-150 after:ease-out-strong peer-checked:bg-primary"></div>
                   </label>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-muted-foreground">Phone Number ID (Meta)</label>
+                    <label htmlFor="meta-phone-number-id" className="text-sm font-medium text-foreground">Phone Number ID (Meta)</label>
                     <input
+                      id="meta-phone-number-id"
                       type="text"
                       value={metaPhoneNumberId}
                       onChange={(e) => setMetaPhoneNumberId(e.target.value)}
                       placeholder="ex: 109876543210987"
-                      className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                      className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30 font-mono"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-muted-foreground">WhatsApp Business Account ID (WABA ID)</label>
+                    <label htmlFor="meta-waba-id" className="text-sm font-medium text-foreground">WhatsApp Business Account ID (WABA ID)</label>
                     <input
+                      id="meta-waba-id"
                       type="text"
                       value={metaWabaId}
                       onChange={(e) => setMetaWabaId(e.target.value)}
                       placeholder="ex: 987654321098765"
-                      className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                      className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30 font-mono"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                  <label htmlFor="meta-access-token" className="text-sm font-medium text-foreground flex items-center gap-1.5">
                     Access Token de Usuário do Sistema (System User Token)
                     {config?.hasMetaAccessToken && (
-                      <span className="text-[10px] bg-emerald-500/10 text-emerald-500 px-1.5 py-0.5 rounded font-bold">Salvo com Criptografia</span>
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Salvo com Criptografia</span>
                     )}
                   </label>
                   <div className="relative">
                     <input
+                      id="meta-access-token"
                       type="password"
                       value={metaAccessToken}
                       onChange={(e) => setMetaAccessToken(e.target.value)}
                       placeholder={config?.hasMetaAccessToken ? "•••••••••••• (Inalterado)" : "EAAG... (Token permanente gerado no Meta Business)"}
-                      className="w-full rounded-lg border border-border bg-background pl-8 pr-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                      className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30 pl-9 font-mono"
                     />
-                    <Lock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                   </div>
-                  <span className="text-[10px] text-muted-foreground block">
+                  <span className="block text-xs leading-relaxed text-muted-foreground">
                     Importante: Utilize um token permanente de <em>System User</em> com permissões <code>whatsapp_business_messaging</code>.
                   </span>
                 </div>
 
-                <div className="flex justify-end gap-3 border-t border-border/50 pt-4">
+                <div className="flex justify-end gap-2 border-t border-border pt-5">
                   <button
                     type="button"
                     onClick={() => setIsEditing(false)}
-                    className="px-4 py-2 text-xs font-bold border border-border hover:bg-muted text-muted-foreground rounded-xl transition-colors cursor-pointer"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={isSavingConfig}
-                    className="px-5 py-2 text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/95 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer shadow-sm"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
                   >
-                    {isSavingConfig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    {isSavingConfig && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                     Salvar Configurações
                   </button>
                 </div>
               </form>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-1">
-                <div className="bg-muted/20 p-3 rounded-lg border border-border/30">
-                  <span className="text-muted-foreground block font-medium mb-1">Phone Number ID:</span>
-                  <span className="font-mono text-foreground font-semibold">
-                    {config?.metaPhoneNumberId || <em className="text-muted-foreground font-normal">Padrão Central</em>}
-                  </span>
+              <dl className="grid divide-y divide-border rounded-lg border border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div className="space-y-1 p-4">
+                  <dt className="text-xs font-medium text-muted-foreground">Phone Number ID:</dt>
+                  <dd className="break-all font-mono text-sm font-semibold text-foreground">
+                    {config?.metaPhoneNumberId || <em className="font-normal text-muted-foreground">Padrão Central</em>}
+                  </dd>
                 </div>
-                <div className="bg-muted/20 p-3 rounded-lg border border-border/30">
-                  <span className="text-muted-foreground block font-medium mb-1">WABA ID:</span>
-                  <span className="font-mono text-foreground font-semibold">
-                    {config?.metaWabaId || <em className="text-muted-foreground font-normal">Padrão Central</em>}
-                  </span>
+                <div className="space-y-1 p-4">
+                  <dt className="text-xs font-medium text-muted-foreground">WABA ID:</dt>
+                  <dd className="break-all font-mono text-sm font-semibold text-foreground">
+                    {config?.metaWabaId || <em className="font-normal text-muted-foreground">Padrão Central</em>}
+                  </dd>
                 </div>
-                <div className="bg-muted/20 p-3 rounded-lg border border-border/30">
-                  <span className="text-muted-foreground block font-medium mb-1">Status do Canal:</span>
-                  <span className="font-semibold text-foreground flex items-center gap-1.5">
+                <div className="space-y-1 p-4">
+                  <dt className="text-xs font-medium text-muted-foreground">Status do Canal:</dt>
+                  <dd className="flex items-center gap-2 text-sm font-semibold text-foreground">
                     {config?.whatsappEnabled ? (
                       <>
-                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                        <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
                         Habilitado (Envio Real)
                       </>
                     ) : (
                       <>
-                        <span className="h-2 w-2 rounded-full bg-amber-500" />
+                        <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
                         Desabilitado (Simulação)
                       </>
                     )}
-                  </span>
+                  </dd>
                 </div>
-              </div>
+              </dl>
             )}
           </div>
 
           {/* Testes de Conectividade e Disparo */}
-          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-4">
-            <h3 className="font-semibold text-foreground text-sm flex items-center gap-2 border-b border-border/50 pb-3">
-              <RefreshCw className="h-4 w-4 text-primary" />
+          <div className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6">
+            <h3 className="flex items-center gap-2 border-b border-border pb-4 text-base font-semibold tracking-tight text-foreground">
+              <RefreshCw className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Diagnóstico e Teste de Mensagem
             </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
               Realize uma verificação de status na Graph API v20.0 da Meta ou envie uma mensagem direta de teste para o seu número de celular.
             </p>
 
@@ -378,35 +378,35 @@ export function WhatsappSettingsPage() {
               <button
                 onClick={handleTestConnection}
                 disabled={isTestingConnection}
-                className="px-4 py-2 text-xs font-bold border border-border bg-card hover:bg-muted rounded-xl inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
               >
-                {isTestingConnection ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                {isTestingConnection ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
                 Testar Conexão com a Meta
               </button>
 
               <button
                 onClick={() => setShowTestModal(true)}
-                className="px-4 py-2 text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/95 rounded-xl inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
               >
-                <Send className="h-3.5 w-3.5" />
+                <Send className="h-4 w-4" aria-hidden="true" />
                 Disparar WhatsApp de Teste
               </button>
             </div>
           </div>
 
           {/* Instruções para Webhook da Meta */}
-          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-3">
-            <div className="flex items-center gap-2 text-foreground font-semibold text-sm">
-              <Globe className="h-4 w-4 text-primary" />
+          <div className="space-y-3 rounded-lg border border-border bg-card p-5 sm:p-6">
+            <div className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+              <Globe className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <span>Configuração do Webhook da Meta</span>
             </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
               Para receber os status de entrega (<code>sent</code>, <code>delivered</code>, <code>read</code>, <code>failed</code>) em tempo real, cadastre o webhook público do VetOS AI no painel da Meta for Developers:
             </p>
-            <div className="bg-muted/30 border border-border/50 p-3 rounded-xl font-mono text-xs text-foreground select-all break-all">
+            <div className="select-all break-all rounded-lg border border-border bg-muted/40 p-4 font-mono text-xs leading-relaxed text-foreground">
               {window.location.origin}/api/webhooks/meta-whatsapp
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Token de verificação exigido pela Meta: configurado via <code>META_WEBHOOK_VERIFY_TOKEN</code> nas variáveis de ambiente.
             </p>
           </div>
@@ -415,17 +415,17 @@ export function WhatsappSettingsPage() {
 
       {/* Modal de Disparo de Teste */}
       {showTestModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center animate-in fade-in duration-200">
-          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" onClick={() => setShowTestModal(false)} />
-          <div className="bg-card border border-border rounded-2xl w-full max-w-md p-6 shadow-2xl z-10 animate-in fade-in zoom-in-95 duration-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-border/50 pb-3">
-              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                <Send className="h-4 w-4 text-emerald-500" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="fixed inset-0 bg-slate-950/60" onClick={() => setShowTestModal(false)} />
+          <div className="z-10 mx-4 w-full max-w-md space-y-5 rounded-lg border border-border bg-card p-6 animate-in fade-in zoom-in-95 duration-150 ease-out-strong">
+            <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
+              <h3 className="flex items-center gap-2 font-heading text-lg font-semibold tracking-[-0.02em] text-foreground">
+                <Send className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 Enviar WhatsApp de Teste
               </h3>
               <button
                 onClick={() => setShowTestModal(false)}
-                className="text-xs font-bold hover:underline text-muted-foreground hover:text-foreground cursor-pointer"
+                className="rounded-md px-2 py-1 text-sm font-medium text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
               >
                 Fechar
               </button>
@@ -433,34 +433,35 @@ export function WhatsappSettingsPage() {
 
             <form onSubmit={handleSendTestWhatsapp} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground">Número de WhatsApp (com DDD)</label>
+                <label htmlFor="test-whatsapp-dest" className="text-sm font-medium text-foreground">Número de WhatsApp (com DDD)</label>
                 <input
+                  id="test-whatsapp-dest"
                   type="text"
                   value={testDest}
                   onChange={(e) => setTestDest(e.target.value)}
                   placeholder="ex: (11) 99999-9999"
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30 font-mono"
                   required
                 />
-                <span className="text-[10px] text-muted-foreground block">
+                <span className="block text-xs leading-relaxed text-muted-foreground">
                   A mensagem será disparada via Meta Cloud API e gravada no Histórico de Envios.
                 </span>
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex justify-end gap-2 border-t border-border pt-5">
                 <button
                   type="button"
                   onClick={() => setShowTestModal(false)}
-                  className="px-4 py-2 text-xs font-bold border border-border hover:bg-muted text-muted-foreground rounded-xl transition-colors cursor-pointer"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSendingTest}
-                  className="px-5 py-2 text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/95 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50 transition-colors cursor-pointer shadow-sm"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
                 >
-                  {isSendingTest && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {isSendingTest && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                   Enviar Agora
                 </button>
               </div>

@@ -6,11 +6,11 @@ interface TimelineGroupHeaderProps {
 export function TimelineGroupHeader({ label }: TimelineGroupHeaderProps) {
   return (
     <div className="flex items-center gap-3 pt-2 pb-1" role="separator">
-      <div className="h-px flex-1 bg-gradient-to-r from-border/80 to-transparent" />
-      <h3 className="text-[11px] font-bold text-muted-foreground/70 tracking-widest uppercase whitespace-nowrap select-none">
+      <div className="h-px flex-1 bg-border" />
+      <h3 className="select-none whitespace-nowrap text-xs font-medium text-muted-foreground">
         {label}
       </h3>
-      <div className="h-px flex-1 bg-gradient-to-l from-border/80 to-transparent" />
+      <div className="h-px flex-1 bg-border" />
     </div>
   );
 }

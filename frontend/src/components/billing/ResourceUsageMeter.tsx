@@ -1,5 +1,5 @@
 import type { ResourceUsageMetrics } from '../../api/billing';
-import { Card, CardContent } from '../ui/card';
+import { Button } from '../ui/button';
 import {
   Users,
   Bell,
@@ -24,25 +24,25 @@ export function ResourceUsageMeter({
   function getStatusColor(percentage: number, isExceeded: boolean) {
     if (isExceeded || percentage >= 90) {
       return {
-        bg: 'bg-rose-500',
-        text: 'text-rose-600 dark:text-rose-400',
-        badgeBg: 'bg-rose-500/15',
-        badgeBorder: 'border-rose-500/25',
+        bg: 'bg-destructive',
+        text: 'text-destructive',
+        badgeBg: 'bg-destructive/10',
+        badgeBorder: 'border-destructive/30',
       };
     }
     if (percentage >= 70) {
       return {
-        bg: 'bg-amber-500',
-        text: 'text-amber-600 dark:text-amber-400',
-        badgeBg: 'bg-amber-500/15',
-        badgeBorder: 'border-amber-500/25',
+        bg: 'bg-amber-600 dark:bg-amber-400',
+        text: 'text-amber-700 dark:text-amber-400',
+        badgeBg: 'bg-amber-500/10',
+        badgeBorder: 'border-amber-600/30',
       };
     }
     return {
-      bg: 'bg-emerald-500',
-      text: 'text-emerald-600 dark:text-emerald-400',
-      badgeBg: 'bg-emerald-500/15',
-      badgeBorder: 'border-emerald-500/25',
+      bg: 'bg-primary',
+      text: 'text-primary',
+      badgeBg: 'bg-primary/10',
+      badgeBorder: 'border-primary/20',
     };
   }
 
@@ -73,199 +73,160 @@ export function ResourceUsageMeter({
     notifications.percentage >= 85 ||
     storage.percentage >= 85;
 
+  const resources = [
+    {
+      icon: Users,
+      title: 'Equipe Clínica',
+      description: 'Veterinários e funcionários',
+      color: staffColor,
+      badge: staff.isExceeded ? 'Limite Atingido' : `${staff.percentage}%`,
+      used: staff.used,
+      limitLabel: `de ${staff.limit} vagas`,
+      remaining: `${Math.max(0, staff.limit - staff.used)} disponíveis`,
+      percentage: staff.percentage,
+      footer: staff.isExceeded ? (
+        <>
+          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />
+          <span className="font-medium text-destructive">
+            Bloqueio ativo para novos cadastros
+          </span>
+        </>
+      ) : (
+        <>
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <span>Assentos disponíveis para equipe</span>
+        </>
+      ),
+    },
+    {
+      icon: Bell,
+      title: 'Notificações Mensais',
+      description: 'WhatsApp e E-mail (Mês Atual)',
+      color: notifColor,
+      badge: notifications.isExceeded
+        ? 'Cota Esgotada'
+        : `${notifications.percentage}%`,
+      used: notifications.used,
+      limitLabel: `de ${notifications.limit} disparos`,
+      remaining: `${Math.max(0, notifications.limit - notifications.used)} restantes`,
+      percentage: notifications.percentage,
+      footer: (
+        <>
+          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            Cota renova em{' '}
+            <strong className="font-medium text-foreground tabular-nums">
+              {formatResetDate(notifications.resetDate)}
+            </strong>
+          </span>
+        </>
+      ),
+    },
+    {
+      icon: HardDrive,
+      title: 'Armazenamento',
+      description: 'Laudos, exames e termos em PDF',
+      color: storageColor,
+      badge: storage.isExceeded ? 'Espaço Cheio' : `${storage.percentage}%`,
+      used: storage.usedMB,
+      limitLabel: `de ${storage.limitMB >= 1024 ? `${storage.limitMB / 1024} GB` : `${storage.limitMB} MB`}`,
+      remaining: `${Math.max(0, Math.round(storage.limitMB - storage.usedMB))} MB livres`,
+      percentage: storage.percentage,
+      footer: (
+        <>
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <span>Espaço seguro e isolado por clínica</span>
+        </>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-4">
       {hasAnyAlert && onUpgradeClick && (
-        <div className="p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-amber-800 dark:text-amber-300">
+        <div
+          role="alert"
+          className="flex flex-col items-start justify-between gap-3 rounded-lg border border-amber-600/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground sm:flex-row sm:items-center"
+        >
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <AlertTriangle
+              className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+              aria-hidden="true"
+            />
             <span>
               Você está próximo do limite de um ou mais recursos contratados na sua clínica.
             </span>
           </div>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={onUpgradeClick}
-            className="text-xs font-semibold px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition-colors shrink-0"
+            className="h-8 shrink-0 bg-card"
           >
             Fazer Upgrade Agora
-          </button>
+          </Button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Card 1: Membros da Equipe */}
-        <Card className="border-border/80 shadow-xs relative overflow-hidden">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                  <Users className="h-4 w-4" />
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3">
+        {resources.map((resource) => (
+          <div key={resource.title} className="space-y-4 bg-card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <resource.icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-semibold text-foreground">
-                    Equipe Clínica
+                  <h4 className="text-sm font-semibold text-foreground">
+                    {resource.title}
                   </h4>
-                  <p className="text-[11px] text-muted-foreground">
-                    Veterinários e funcionários
+                  <p className="text-xs text-muted-foreground">
+                    {resource.description}
                   </p>
                 </div>
               </div>
               <span
-                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${staffColor.badgeBg} ${staffColor.text} ${staffColor.badgeBorder}`}
+                className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${resource.color.badgeBg} ${resource.color.text} ${resource.color.badgeBorder}`}
               >
-                {staff.isExceeded ? 'Limite Atingido' : `${staff.percentage}%`}
+                {resource.badge}
               </span>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-baseline justify-between text-xs">
-                <span className="font-semibold text-foreground text-base">
-                  {staff.used}{' '}
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                  {resource.used.toLocaleString('pt-BR')}{' '}
                   <span className="text-xs font-normal text-muted-foreground">
-                    de {staff.limit} vagas
+                    {resource.limitLabel}
                   </span>
                 </span>
-                <span className="text-[11px] text-muted-foreground">
-                  {Math.max(0, staff.limit - staff.used)} disponíveis
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  {resource.remaining}
                 </span>
               </div>
-              <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-                <div
-                  className={`h-2 rounded-full transition-all duration-500 ${staffColor.bg}`}
-                  style={{ width: `${Math.min(100, Math.max(0, staff.percentage))}%` }}
-                />
-              </div>
-            </div>
-
-            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-              {staff.isExceeded ? (
-                <>
-                  <AlertCircle className="h-3 w-3 text-rose-500 shrink-0" />
-                  <span className="text-rose-600 dark:text-rose-400 font-medium">
-                    Bloqueio ativo para novos cadastros
-                  </span>
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="h-3 w-3 text-emerald-500 shrink-0" />
-                  <span>Assentos disponíveis para equipe</span>
-                </>
-              )}
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* Card 2: Notificações & Lembretes */}
-        <Card className="border-border/80 shadow-xs relative overflow-hidden">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-                  <Bell className="h-4 w-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-semibold text-foreground">
-                    Notificações Mensais
-                  </h4>
-                  <p className="text-[11px] text-muted-foreground">
-                    WhatsApp e E-mail (Mês Atual)
-                  </p>
-                </div>
-              </div>
-              <span
-                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${notifColor.badgeBg} ${notifColor.text} ${notifColor.badgeBorder}`}
+              <div
+                className="h-2 w-full overflow-hidden rounded-full bg-secondary"
+                role="progressbar"
+                aria-label={`${resource.title}: ${resource.percentage}% utilizado`}
+                aria-valuenow={Math.min(100, Math.max(0, resource.percentage))}
+                aria-valuemin={0}
+                aria-valuemax={100}
               >
-                {notifications.isExceeded
-                  ? 'Cota Esgotada'
-                  : `${notifications.percentage}%`}
-              </span>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-baseline justify-between text-xs">
-                <span className="font-semibold text-foreground text-base">
-                  {notifications.used}{' '}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    de {notifications.limit} disparos
-                  </span>
-                </span>
-                <span className="text-[11px] text-muted-foreground">
-                  {Math.max(0, notifications.limit - notifications.used)} restantes
-                </span>
-              </div>
-              <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
                 <div
-                  className={`h-2 rounded-full transition-all duration-500 ${notifColor.bg}`}
+                  className={`h-full rounded-full transition-[width] duration-150 ease-out-strong ${resource.color.bg}`}
                   style={{
-                    width: `${Math.min(100, Math.max(0, notifications.percentage))}%`,
+                    width: `${Math.min(100, Math.max(0, resource.percentage))}%`,
                   }}
                 />
               </div>
             </div>
 
-            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-              <Clock className="h-3 w-3 shrink-0" />
-              <span>
-                Cota renova em{' '}
-                <strong>{formatResetDate(notifications.resetDate)}</strong>
-              </span>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {resource.footer}
             </p>
-          </CardContent>
-        </Card>
-
-        {/* Card 3: Armazenamento de Arquivos */}
-        <Card className="border-border/80 shadow-xs relative overflow-hidden">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-                  <HardDrive className="h-4 w-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-semibold text-foreground">
-                    Armazenamento
-                  </h4>
-                  <p className="text-[11px] text-muted-foreground">
-                    Laudos, exames e termos em PDF
-                  </p>
-                </div>
-              </div>
-              <span
-                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${storageColor.badgeBg} ${storageColor.text} ${storageColor.badgeBorder}`}
-              >
-                {storage.isExceeded ? 'Espaço Cheio' : `${storage.percentage}%`}
-              </span>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-baseline justify-between text-xs">
-                <span className="font-semibold text-foreground text-base">
-                  {storage.usedMB}{' '}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    de {storage.limitMB >= 1024 ? `${storage.limitMB / 1024} GB` : `${storage.limitMB} MB`}
-                  </span>
-                </span>
-                <span className="text-[11px] text-muted-foreground">
-                  {Math.max(0, Math.round(storage.limitMB - storage.usedMB))} MB livres
-                </span>
-              </div>
-              <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-                <div
-                  className={`h-2 rounded-full transition-all duration-500 ${storageColor.bg}`}
-                  style={{
-                    width: `${Math.min(100, Math.max(0, storage.percentage))}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-              <CheckCircle2 className="h-3 w-3 text-emerald-500 shrink-0" />
-              <span>Espaço seguro e isolado por clínica</span>
-            </p>
-          </CardContent>
-        </Card>
+          </div>
+        ))}
       </div>
     </div>
   );

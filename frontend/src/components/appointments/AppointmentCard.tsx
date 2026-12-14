@@ -1,4 +1,4 @@
-import { Clock, PawPrint, User } from 'lucide-react'
+import { PawPrint, User } from 'lucide-react'
 import type { Appointment, AppointmentStatus } from '../../lib/api'
 import { Button } from '../ui/button'
 import { NoShowRiskBadge } from './NoShowRiskBadge'
@@ -15,24 +15,31 @@ export function AppointmentCard({ appointment, onStatusChange, isUpdating }: App
   const tutorPhone = appointment.client?.whatsapp || appointment.client?.phone || appointment.pet?.client?.whatsapp || appointment.pet?.client?.phone
 
   return (
-    <article className="rounded-lg border border-border bg-card p-4 shadow-sm transition-colors hover:border-primary/25">
+    <article className="rounded-lg border border-border bg-background p-4 transition-[border-color] duration-150 ease-out-strong hover:border-primary/40">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-2">
-          <div className="flex items-center gap-2">
-            <PawPrint className="h-4 w-4 shrink-0 text-primary" />
-            <h3 className="truncate text-sm font-semibold text-foreground">
-              {appointment.pet?.name ?? 'Paciente animal'}
-            </h3>
-          </div>
-          <p className="line-clamp-2 text-xs font-medium text-muted-foreground">
-            {appointment.reason || 'Consulta clínica'}
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-1.5 shrink-0">
-          <span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase ${statusStyles[appointment.status]}`}>
-            {statusLabels[appointment.status]}
-          </span>
-          {appointment.status === 'SCHEDULED' && (
+        <p className="text-base font-semibold leading-none text-foreground tabular-nums">
+          {formatTime(appointmentDate(appointment))}
+        </p>
+        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none ${statusStyles[appointment.status]}`}>
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+          {statusLabels[appointment.status]}
+        </span>
+      </div>
+
+      <div className="mt-3 min-w-0">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <PawPrint className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <span className="truncate">{appointment.pet?.name ?? 'Paciente animal'}</span>
+        </h3>
+        <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+          {appointment.reason || 'Consulta clínica'}
+        </p>
+        <p className="mt-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+          <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{tutorName}</span>
+        </p>
+        {appointment.status === 'SCHEDULED' && (
+          <div className="mt-2.5">
             <NoShowRiskBadge
               appointmentId={appointment.id}
               isFuture={true}
@@ -41,31 +48,21 @@ export function AppointmentCard({ appointment, onStatusChange, isUpdating }: App
               petName={appointment.pet?.name}
               scheduledAt={appointment.scheduledAt || appointment.date}
             />
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
-      <div className="mt-4 grid gap-2 text-xs font-medium text-muted-foreground">
-        <span className="flex items-center gap-2">
-          <Clock className="h-3.5 w-3.5 text-primary" />
-          {formatTime(appointmentDate(appointment))}
-        </span>
-        <span className="flex items-center gap-2 truncate">
-          <User className="h-3.5 w-3.5 text-primary" />
-          <span className="truncate">{tutorName}</span>
-        </span>
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-1.5 border-t border-border pt-3" role="group" aria-label="Alterar status da consulta">
         {(['SCHEDULED', 'COMPLETED', 'CANCELLED'] as AppointmentStatus[]).map((status) => (
           <Button
             key={status}
             type="button"
             size="sm"
-            variant={appointment.status === status ? 'default' : 'outline'}
+            variant={appointment.status === status ? 'secondary' : 'outline'}
+            aria-pressed={appointment.status === status}
             disabled={isUpdating || appointment.status === status}
             onClick={() => onStatusChange(appointment.id, status)}
-            className="h-7 px-2 text-[11px]"
+            className="h-8 flex-1 px-2 text-xs disabled:opacity-100"
           >
             {statusLabels[status]}
           </Button>

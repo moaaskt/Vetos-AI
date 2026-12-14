@@ -25,7 +25,7 @@ export const statusLabels: Record<AppointmentStatus, string> = {
 }
 
 export const statusStyles: Record<AppointmentStatus, string> = {
-  SCHEDULED: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-200',
+  SCHEDULED: 'border-primary/25 bg-primary/10 text-primary',
   COMPLETED: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200',
   CANCELLED: 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-200',
 }

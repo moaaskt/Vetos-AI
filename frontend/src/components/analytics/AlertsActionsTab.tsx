@@ -40,19 +40,19 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
 
   const renderVaccineBadge = (days: number | null) => {
     if (days === null) return null
-    if (days === 0) return <span className="inline-flex items-center rounded-full bg-destructive px-2.5 py-0.5 text-[11px] font-bold text-destructive-foreground">Vence Hoje</span>
-    if (days === 1) return <span className="inline-flex items-center rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-bold text-white">Amanhã</span>
-    return <span className="inline-flex items-center rounded-full border border-amber-500/30 px-2.5 py-0.5 text-[11px] font-bold text-amber-500">Em {days} dias</span>
+    if (days === 0) return <span className="inline-flex items-center rounded-full bg-destructive px-2.5 py-0.5 text-[11px] font-semibold text-destructive-foreground">Vence Hoje</span>
+    if (days === 1) return <span className="inline-flex items-center rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">Amanhã</span>
+    return <span className="inline-flex items-center rounded-full border border-amber-600/40 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400">Em {days} dias</span>
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in-0 duration-300">
+    <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Upcoming Vaccines */}
         <Card className="border-border bg-card">
-          <CardHeader className="pb-4 border-b border-border/60">
-            <CardTitle className="text-lg font-semibold text-foreground flex items-center gap-2">
-              <ShieldAlert className="h-5 w-5 text-amber-500" />
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+              <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
               Vacinas a Vencer (Próximos 7 Dias)
             </CardTitle>
             <CardDescription className="text-xs">
@@ -61,19 +61,19 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
           </CardHeader>
           <CardContent className="p-0">
             {trends.upcomingVaccinesList.length === 0 ? (
-              <div className="p-8 text-center text-sm text-muted-foreground italic">
+              <div className="px-5 py-10 text-center text-sm text-muted-foreground">
                 Nenhuma vacina agendada para expirar nos próximos 7 dias.
               </div>
             ) : (
-              <div className="divide-y divide-border/60 max-h-[450px] overflow-y-auto">
+              <div className="max-h-[450px] divide-y divide-border overflow-y-auto">
                 {trends.upcomingVaccinesList.map((vac) => {
                   const days = getDaysRemaining(vac.nextDoseDate)
                   return (
-                    <div key={vac.id} className="p-4 hover:bg-muted/30 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+                    <div key={vac.id} className="flex flex-col justify-between gap-3 p-4 text-sm transition-colors duration-150 hover:bg-accent/40 sm:flex-row sm:items-center">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-foreground">{vac.pet?.name}</span>
-                          <span className="text-xs text-muted-foreground uppercase bg-secondary px-1.5 py-0.5 rounded font-bold tracking-wide">
+                          <span className="rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                             {vac.name}
                           </span>
                         </div>
@@ -82,7 +82,7 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
                             <span className="font-medium">Tutor:</span> {vac.pet?.client?.name}
                           </p>
                           {(vac.pet?.client?.phone || vac.pet?.client?.email) && (
-                            <p className="flex items-center gap-2 text-[11px] text-muted-foreground/80 mt-1">
+                            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground tabular-nums">
                               {vac.pet.client.phone && (
                                 <span className="flex items-center gap-1">
                                   <Phone className="h-3 w-3" /> {vac.pet.client.phone}
@@ -103,7 +103,7 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
                           size="sm" 
                           variant="outline" 
                           disabled 
-                          className="h-8 text-[11px] font-semibold border-border bg-background hover:bg-background cursor-not-allowed opacity-60 text-muted-foreground w-full sm:w-auto"
+                          className="h-8 w-full text-xs font-medium sm:w-auto"
                           title="Lembretes automáticos em desenvolvimento (Fase 14)"
                         >
                           Lembrar
@@ -119,9 +119,9 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
 
         {/* Inactive Clients */}
         <Card className="border-border bg-card">
-          <CardHeader className="pb-4 border-b border-border/60">
-            <CardTitle className="text-lg font-semibold text-foreground flex items-center gap-2">
-              <Users className="h-5 w-5 text-rose-400" />
+          <CardHeader className="border-b border-border pb-4">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+              <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Clientes Inativos (Sem consultas há 90+ dias)
             </CardTitle>
             <CardDescription className="text-xs">
@@ -130,15 +130,15 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
           </CardHeader>
           <CardContent className="p-0">
             {trends.inactiveClientsList.length === 0 ? (
-              <div className="p-8 text-center text-sm text-muted-foreground italic">
+              <div className="px-5 py-10 text-center text-sm text-muted-foreground">
                 Nenhum cliente inativo há mais de 90 dias.
               </div>
             ) : (
-              <div className="divide-y divide-border/60 max-h-[450px] overflow-y-auto">
+              <div className="max-h-[450px] divide-y divide-border overflow-y-auto">
                 {trends.inactiveClientsList.map((client) => {
                   const days = getInactiveDays(client.lastActiveDate)
                   return (
-                    <div key={client.id} className="p-4 hover:bg-muted/30 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+                    <div key={client.id} className="flex flex-col justify-between gap-3 p-4 text-sm transition-colors duration-150 hover:bg-accent/40 sm:flex-row sm:items-center">
                       <div className="space-y-1">
                         <span className="font-semibold text-foreground">{client.name}</span>
                         <div className="text-xs text-muted-foreground space-y-0.5">
@@ -150,14 +150,14 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
                                 Última consulta em {formatDate(client.lastActiveDate)}
                               </span>
                             ) : (
-                              <span className="flex items-center gap-1 italic text-muted-foreground/80">
-                                <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                              <span className="flex items-center gap-1">
+                                <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
                                 Nunca consultou (cadastrado em {formatDate(client.lastActiveDate)})
                               </span>
                             )}
                           </p>
                           {(client.phone || client.email) && (
-                            <p className="flex items-center gap-2 text-[11px] text-muted-foreground/80 mt-1">
+                            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground tabular-nums">
                               {client.phone && (
                                 <span className="flex items-center gap-1">
                                   <Phone className="h-3 w-3" /> {client.phone}
@@ -173,14 +173,14 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
                         </div>
                       </div>
                       <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto mt-2 sm:mt-0">
-                        <span className="inline-flex items-center rounded-full bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-bold text-rose-400">
+                        <span className="inline-flex items-center rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11px] font-semibold text-destructive tabular-nums">
                           {days} dias sem atividade
                         </span>
                         <Button 
                           size="sm" 
                           variant="outline" 
                           disabled 
-                          className="h-8 text-[11px] font-semibold border-border bg-background hover:bg-background cursor-not-allowed opacity-60 text-muted-foreground w-full sm:w-auto"
+                          className="h-8 w-full text-xs font-medium sm:w-auto"
                           title="Lembretes automáticos em desenvolvimento (Fase 14)"
                         >
                           <MessageSquare className="h-3.5 w-3.5 mr-1" /> Reativar

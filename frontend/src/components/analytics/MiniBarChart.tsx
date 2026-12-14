@@ -20,42 +20,42 @@ export function MiniBarChart({ data }: MiniBarChartProps) {
   }
 
   return (
-    <div className="flex flex-col h-full justify-between space-y-4">
-      <div className="overflow-x-auto scrollbar-none pb-2">
-        <div className="flex items-end justify-between gap-[4px] h-48 pt-6 px-1 border-b border-border/50 relative min-w-[340px] sm:min-w-0">
+    <div className="flex h-full flex-col justify-between space-y-4">
+      <div className="overflow-x-auto pb-2">
+        <div className="relative flex h-48 min-w-[340px] items-end justify-between gap-1 border-b border-border px-1 pt-6 sm:min-w-0">
           {data.map((item) => {
             const percentage = (item.count / maxCount) * 100
-            
+
             return (
-              <div 
-                key={item.date} 
-                className="group relative flex-1 min-w-[6px] sm:min-w-0 flex flex-col items-center h-full justify-end cursor-pointer"
+              <div
+                key={item.date}
+                className="group relative flex h-full min-w-[6px] flex-1 flex-col items-center justify-end sm:min-w-0"
+                title={`${formatDate(item.date)}: ${item.count} ${item.count === 1 ? 'consulta' : 'consultas'}`}
               >
-                {/* Tooltip */}
-                <div className="absolute bottom-full mb-2 hidden group-hover:flex flex-col items-center z-10 animate-in fade-in-0 slide-in-from-bottom-2 duration-150">
-                  <div className="bg-popover text-popover-foreground text-[10px] font-semibold px-2.5 py-1.5 rounded-lg border border-border shadow-md whitespace-nowrap">
+                <div className="absolute bottom-full z-10 mb-2 hidden flex-col items-center group-hover:flex">
+                  <div className="whitespace-nowrap rounded-md border border-border bg-popover px-2.5 py-1.5 text-[11px] font-medium text-popover-foreground">
                     <span className="text-muted-foreground">{formatDate(item.date)}:</span>{' '}
-                    <span className="text-primary font-bold">{item.count}</span> {item.count === 1 ? 'consulta' : 'consultas'}
+                    <span className="font-semibold text-primary tabular-nums">{item.count}</span>{' '}
+                    {item.count === 1 ? 'consulta' : 'consultas'}
                   </div>
-                  <div className="w-1.5 h-1.5 bg-popover border-r border-b border-border rotate-45 -mt-1 shadow-sm" />
+                  <div className="-mt-1 h-1.5 w-1.5 rotate-45 border-b border-r border-border bg-popover" />
                 </div>
 
-                {/* Bar */}
-                <div 
-                  className="w-full bg-primary/25 group-hover:bg-gradient-to-t group-hover:from-primary group-hover:to-violet-500 rounded-t-[3px] transition-all duration-300 relative overflow-hidden"
-                  style={{ height: `${percentage}%` }}
-                >
-                  {/* Glow effect on hover */}
-                  <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
+                <div
+                  className={`w-full rounded-t-[3px] transition-[background-color,height] duration-150 ease-out-strong ${
+                    item.count === 0
+                      ? 'bg-secondary group-hover:bg-muted-foreground/40'
+                      : 'bg-primary/30 group-hover:bg-primary'
+                  }`}
+                  style={{ height: item.count === 0 ? '2px' : `${percentage}%` }}
+                />
               </div>
             )
           })}
         </div>
       </div>
-      
-      {/* Date Labels */}
-      <div className="flex justify-between text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-1 select-none">
+
+      <div className="flex select-none justify-between px-1 text-[11px] font-medium text-muted-foreground tabular-nums">
         <span>Início ({data[0] ? formatDate(data[0].date) : ''})</span>
         <span>Meio ({data[15] ? formatDate(data[15].date) : ''})</span>
         <span>Fim ({data[data.length - 1] ? formatDate(data[data.length - 1].date) : ''})</span>
@@ -63,4 +63,3 @@ export function MiniBarChart({ data }: MiniBarChartProps) {
     </div>
   )
 }
-

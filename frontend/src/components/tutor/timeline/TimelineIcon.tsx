@@ -1,15 +1,15 @@
 import { cn } from '../../../lib/utils';
 
 // ─── Semantic tone tokens ────────────────────────────────────────────────────
-// Colors chosen to meet WCAG AA (4.5:1) on a white card background.
+// Tint translúcido + texto escuro no claro / claro no dark (legível nos dois temas).
 // Hue references are aligned with the DESIGN.md OKLCH palette.
 const toneStyles: Record<string, { bg: string; text: string }> = {
-  blue:    { bg: 'bg-blue-100',    text: 'text-blue-700'    },
-  green:   { bg: 'bg-emerald-100', text: 'text-emerald-700' },
-  amber:   { bg: 'bg-amber-100',   text: 'text-amber-700'   },
-  red:     { bg: 'bg-red-100',     text: 'text-red-700'     },
-  purple:  { bg: 'bg-violet-100',  text: 'text-violet-700'  },
-  neutral: { bg: 'bg-gray-100',    text: 'text-gray-600'    },
+  blue:    { bg: 'bg-blue-500/10',    text: 'text-blue-700 dark:text-blue-300'    },
+  green:   { bg: 'bg-emerald-500/10', text: 'text-emerald-700 dark:text-emerald-300' },
+  amber:   { bg: 'bg-amber-500/10',   text: 'text-amber-700 dark:text-amber-300'   },
+  red:     { bg: 'bg-rose-500/10',     text: 'text-rose-700 dark:text-rose-300'     },
+  purple:  { bg: 'bg-violet-500/10',  text: 'text-violet-700 dark:text-violet-300'  },
+  neutral: { bg: 'bg-muted',    text: 'text-muted-foreground'    },
 };
 
 function getTone(tone?: string) {
@@ -30,9 +30,8 @@ export function TimelineIcon({ icon, tone, title, categoryLabel }: TimelineIconP
   return (
     <div
       className={cn(
-        'flex h-10 w-10 items-center justify-center rounded-full text-lg flex-shrink-0',
-        'ring-4 ring-white shadow-sm',
-        'transition-all duration-300 group-hover:scale-110 group-hover:shadow-md',
+        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg',
+        'ring-4 ring-card',
         t.bg,
         t.text,
       )}

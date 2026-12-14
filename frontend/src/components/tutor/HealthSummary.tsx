@@ -16,9 +16,9 @@ export function HealthSummary({
   nextAppointmentSummary,
 }: HealthSummaryProps) {
   return (
-    <div className="bg-white rounded-2xl border border-border p-6 space-y-4 transition-all duration-300">
-      <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-        <span className="text-primary">✨</span> Resumo de Saúde
+    <div className="space-y-4 rounded-lg border border-border bg-card p-6">
+      <h2 className="flex items-center gap-2 font-heading text-base font-semibold tracking-[-0.02em] text-foreground">
+        <span className="text-primary" aria-hidden="true">✨</span> Resumo de Saúde
       </h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <SummaryCard icon="🛡️" label="Vacinas" value={vaccinesSummary} />
