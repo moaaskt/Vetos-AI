@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { TOKEN_KEY, handleSessionExpired } from './session'
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -8,7 +9,7 @@ api.interceptors.request.use((config) => {
   const isTutorRequest = config.url?.startsWith('/tutor');
   const token = isTutorRequest
     ? localStorage.getItem('tutor_access_token')
-    : localStorage.getItem('vetos_token');
+    : localStorage.getItem(TOKEN_KEY);
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
@@ -16,6 +17,23 @@ api.interceptors.request.use((config) => {
 
   return config
 })
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status
+    const url: string = error?.config?.url ?? ''
+    // Só a sessão principal: tutor tem autenticação própria e as chamadas
+    // de login/registro retornam 401 por credencial errada, não por expiração.
+    const isMainSessionRequest = !url.startsWith('/tutor') && !url.startsWith('/auth/')
+
+    if (status === 401 && isMainSessionRequest && localStorage.getItem(TOKEN_KEY)) {
+      handleSessionExpired()
+    }
+
+    return Promise.reject(error)
+  },
+)
 
 export type DashboardStats = {
   totalClients: number

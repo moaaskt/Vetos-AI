@@ -3,11 +3,22 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
 import { api } from '../lib/api'
+import {
+  CLINIC_KEY,
+  ORIGINAL_TOKEN_KEY,
+  SESSION_EXPIRED_EVENT,
+  TOKEN_KEY,
+  USER_KEY,
+  clearMainSession,
+  decodeJwtPayload,
+  isTokenUsable,
+} from '../lib/session'
 
 type User = {
   id?: string
@@ -36,41 +47,40 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
-const TOKEN_KEY = 'vetos_token'
-const ORIGINAL_TOKEN_KEY = 'vetos_original_token'
-const USER_KEY = 'vetos_user'
-const CLINIC_KEY = 'vetos_clinic'
-
 function decodeUser(token: string): User | null {
-  const [, payload] = token.split('.')
+  const decoded = decodeJwtPayload(token)
 
-  if (!payload) {
+  if (!decoded?.email) {
     return null
   }
 
-  try {
-    const normalizedPayload = payload.replace(/-/g, '+').replace(/_/g, '/')
-    const decoded = JSON.parse(window.atob(normalizedPayload)) as {
-      email?: string
-      role?: string
-      clinicId?: string
-      sub?: string
-      isImpersonating?: boolean
-    }
+  return {
+    id: decoded.sub,
+    email: decoded.email,
+    role: decoded.role,
+    clinicId: decoded.clinicId,
+    isImpersonating: decoded.isImpersonating,
+  }
+}
 
-    if (!decoded.email) {
-      return null
-    }
+/**
+ * Sessão guardada só vale com token ainda dentro da validade. Token expirado
+ * ou ilegível é descartado na carga, em vez de fingir login até a API recusar.
+ */
+function readStoredSession(): { token: string | null; user: User | null; clinic: Clinic | null } {
+  const storedToken = localStorage.getItem(TOKEN_KEY)
 
-    return {
-      id: decoded.sub,
-      email: decoded.email,
-      role: decoded.role,
-      clinicId: decoded.clinicId,
-      isImpersonating: decoded.isImpersonating,
+  if (!isTokenUsable(storedToken)) {
+    if (storedToken) {
+      clearMainSession()
     }
-  } catch {
-    return null
+    return { token: null, user: null, clinic: null }
+  }
+
+  return {
+    token: storedToken,
+    user: readJson<User>(USER_KEY) ?? decodeUser(storedToken),
+    clinic: readJson<Clinic>(CLINIC_KEY),
   }
 }
 
@@ -90,12 +100,23 @@ function readJson<T>(key: string): T | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY))
-  const [user, setUser] = useState<User | null>(() => {
-    const storedUser = readJson<User>(USER_KEY)
-    return storedUser ?? decodeUser(localStorage.getItem(TOKEN_KEY) ?? '')
-  })
-  const [clinic, setClinic] = useState<Clinic | null>(() => readJson<Clinic>(CLINIC_KEY))
+  const [initialSession] = useState(readStoredSession)
+  const [token, setToken] = useState<string | null>(initialSession.token)
+  const [user, setUser] = useState<User | null>(initialSession.user)
+  const [clinic, setClinic] = useState<Clinic | null>(initialSession.clinic)
+
+  // O interceptor da API avisa quando o backend recusa a sessão (401):
+  // derrubar o estado faz a rota protegida redirecionar para o login.
+  useEffect(() => {
+    const onSessionExpired = () => {
+      setToken(null)
+      setUser(null)
+      setClinic(null)
+    }
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired)
+  }, [])
 
   const persistSession = useCallback(
     (nextToken: string, nextUser: User | null, nextClinic: Clinic | null) => {
@@ -153,10 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY)
-    localStorage.removeItem(ORIGINAL_TOKEN_KEY)
-    localStorage.removeItem(USER_KEY)
-    localStorage.removeItem(CLINIC_KEY)
+    clearMainSession()
     setToken(null)
     setUser(null)
     setClinic(null)
@@ -177,7 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const exitImpersonation = useCallback(() => {
     const originalToken = localStorage.getItem(ORIGINAL_TOKEN_KEY)
-    if (originalToken) {
+    if (isTokenUsable(originalToken)) {
       localStorage.removeItem(ORIGINAL_TOKEN_KEY)
       persistSession(originalToken, decodeUser(originalToken), null)
     } else {

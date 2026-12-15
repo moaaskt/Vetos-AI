@@ -16,10 +16,32 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../co
 import { Skeleton } from '../components/ui/skeleton'
 import { Button } from '../components/ui/button'
 
-const fallbackStats: DashboardStats = {
-  totalClients: 0,
-  totalPets: 0,
-  totalAppointments: 0,
+type StatsError = {
+  kind: 'session' | 'server' | 'network'
+  message: string
+}
+
+function describeStatsError(error: unknown): StatsError {
+  const status = (error as { response?: { status?: number } })?.response?.status
+
+  if (status === 401 || status === 403) {
+    return {
+      kind: 'session',
+      message: 'Sua sessão expirou. Entre novamente para ver os números da clínica.',
+    }
+  }
+
+  if (typeof status === 'number') {
+    return {
+      kind: 'server',
+      message: 'O servidor não conseguiu carregar as estatísticas agora.',
+    }
+  }
+
+  return {
+    kind: 'network',
+    message: 'Sem conexão com o servidor para carregar as estatísticas.',
+  }
 }
 
 const easeOut = 'ease-[cubic-bezier(0.23,1,0.32,1)]'
@@ -51,9 +73,10 @@ function getActivityDotClass(type: DashboardActivity['type'], isFirst: boolean):
 export function Dashboard() {
   const { clinic } = useAuth()
   const navigate = useNavigate()
-  const [stats, setStats] = useState<DashboardStats>(fallbackStats)
+  const [stats, setStats] = useState<DashboardStats | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<StatsError | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const [activities, setActivities] = useState<DashboardActivity[]>([])
   const [isActivitiesLoading, setIsActivitiesLoading] = useState(true)
 
@@ -61,16 +84,22 @@ export function Dashboard() {
     let isMounted = true
 
     async function loadStats() {
+      if (isMounted) {
+        setIsLoading(true)
+      }
+
       try {
         const response = await api.get<DashboardStats>('/dashboard/stats')
 
         if (isMounted) {
           setStats(response.data)
-          setError('')
+          setError(null)
         }
-      } catch {
+      } catch (loadError) {
         if (isMounted) {
-          setError('As estatísticas do painel estão indisponíveis no momento.')
+          // Sem números inventados: em erro, os cartões mostram travessão.
+          setStats(null)
+          setError(describeStatsError(loadError))
         }
       } finally {
         if (isMounted) {
@@ -100,25 +129,25 @@ export function Dashboard() {
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [reloadKey])
 
   const metrics = [
     {
       label: 'Clientes',
       description: 'Tutores cadastrados',
-      value: stats.totalClients,
+      value: stats?.totalClients,
       icon: Users,
     },
     {
       label: 'Pacientes',
       description: 'Animais cadastrados',
-      value: stats.totalPets,
+      value: stats?.totalPets,
       icon: PawPrint,
     },
     {
       label: 'Consultas',
       description: 'Agendamentos registrados',
-      value: stats.totalAppointments,
+      value: stats?.totalAppointments,
       icon: CalendarDays,
     },
   ]
@@ -178,10 +207,29 @@ export function Dashboard() {
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground"
+          className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground"
         >
           <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
-          <span>{error}</span>
+          <span className="min-w-0 flex-1">{error.message}</span>
+          {error.kind === 'session' ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/login')}
+              className="shrink-0"
+            >
+              Entrar novamente
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="shrink-0"
+            >
+              Tentar novamente
+            </Button>
+          )}
         </div>
       )}
 
@@ -199,7 +247,7 @@ export function Dashboard() {
               <Skeleton className="h-9 w-24 rounded-md bg-muted" />
             ) : (
               <p className="text-3xl font-semibold tracking-tight text-foreground tabular-nums">
-                {metric.value.toLocaleString('pt-BR')}
+                {metric.value === undefined ? '—' : metric.value.toLocaleString('pt-BR')}
               </p>
             )}
             <p className="text-xs text-muted-foreground">{metric.description}</p>
