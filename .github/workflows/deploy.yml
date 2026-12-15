@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -12,9 +13,10 @@ jobs:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: 204.216.178.183
+          host: 167.126.14.231
           username: ubuntu
           key: ${{ secrets.ORACLE_SSH_KEY }}
+          script_stop: true
           script: |
             cd ~/vetos-ai
             git pull origin main
