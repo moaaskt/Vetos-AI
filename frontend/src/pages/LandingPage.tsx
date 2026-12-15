@@ -621,10 +621,18 @@ export function LandingPage() {
                 prontuários já povoados. Explore à vontade — todos os dados são de
                 exemplo, nada aqui é real.
               </p>
-              <Link to="/login" className={`${btnPrimary} mt-7 px-6 py-3`}>
-                Acessar a demonstração
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </Link>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Link to="/login" className={`${btnPrimary} px-6 py-3`}>
+                  Acessar a demonstração
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/register"
+                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-primary/50 bg-background px-6 py-3 text-sm font-semibold text-primary hover:border-primary hover:bg-primary/5 ${pressable}`}
+                >
+                  Criar clínica
+                </Link>
+              </div>
               <p className="mt-4 text-sm text-muted-foreground">
                 Sem cadastro e sem senha para decorar: o acesso rápido fica na própria
                 tela de entrada.
