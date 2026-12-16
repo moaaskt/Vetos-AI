@@ -37,5 +37,4 @@ backend/node_modules/
 
 # Local toolings and internal planning
 .impeccable/
-.planning/
-.gemini/
+
