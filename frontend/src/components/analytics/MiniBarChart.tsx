@@ -44,8 +44,8 @@ export function MiniBarChart({ data }: MiniBarChartProps) {
                 <div
                   className={`w-full rounded-t-[3px] transition-[background-color,height] duration-150 ease-out-strong ${
                     item.count === 0
-                      ? 'bg-secondary group-hover:bg-muted-foreground/40'
-                      : 'bg-primary/30 group-hover:bg-primary'
+                      ? 'bg-slate-200 group-hover:bg-slate-400'
+                      : 'bg-slate-300 group-hover:bg-primary'
                   }`}
                   style={{ height: item.count === 0 ? '2px' : `${percentage}%` }}
                 />

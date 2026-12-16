@@ -13,7 +13,7 @@ export function MessagingHubPage() {
   const hubItems = [
     {
       title: 'Reengajamento por IA (Retenção)',
-      description: 'Identifique tutores inativos (>90 dias) e envie lembretes gerados por LLM via BullMQ.',
+      description: 'Identifique tutores inativos há mais de 90 dias e envie lembretes de retorno gerados por IA.',
       icon: Sparkles,
       href: '/settings/messaging/reengagement',
     },

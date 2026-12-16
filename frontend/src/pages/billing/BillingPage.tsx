@@ -6,6 +6,8 @@ import { ResourceUsageMeter } from '../../components/billing/ResourceUsageMeter'
 import { PlansComparisonModal } from '../../components/billing/PlansComparisonModal';
 import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
+import { SettingsBackLink } from '../settings/settings-shared';
+import { extractApiErrorMessage } from '../../api/settings';
 import {
   CreditCard,
   Crown,
@@ -29,30 +31,50 @@ export function BillingPage() {
     try {
       const res = await billingApi.getSubscription();
       setData(res);
-    } catch {
-      setError('Não foi possível carregar as informações de faturamento da clínica.');
+    } catch (loadError) {
+      setError(extractApiErrorMessage(loadError, 'Não foi possível carregar as informações de faturamento da clínica.'));
     } finally {
       setIsLoading(false);
     }
   }
 
   useEffect(() => {
-    loadSubscription();
+    let isMounted = true;
+    billingApi
+      .getSubscription()
+      .then((res) => {
+        if (isMounted) {
+          setData(res);
+          setError(null);
+        }
+      })
+      .catch((loadError) => {
+        if (isMounted) {
+          setError(extractApiErrorMessage(loadError, 'Não foi possível carregar as informações de faturamento da clínica.'));
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   function getPlanIcon(name: string) {
     switch (name?.toLowerCase()) {
       case 'enterprise':
-        return <Crown className="h-6 w-6 text-primary" aria-hidden="true" />;
+        return <Crown className="h-6 w-6 text-white" aria-hidden="true" />;
       case 'professional':
-        return <Sparkles className="h-6 w-6 text-primary" aria-hidden="true" />;
+        return <Sparkles className="h-6 w-6 text-white" aria-hidden="true" />;
       default:
-        return <Zap className="h-6 w-6 text-primary" aria-hidden="true" />;
+        return <Zap className="h-6 w-6 text-white" aria-hidden="true" />;
     }
   }
 
   return (
     <div className="space-y-6">
+      <SettingsBackLink />
       {/* Header */}
       <PageHeader
         title="Faturamento & Assinatura SaaS"
@@ -73,6 +95,7 @@ export function BillingPage() {
             <Button
               size="sm"
               onClick={() => setIsModalOpen(true)}
+              disabled={!data}
               className="h-9 gap-1.5"
             >
               <CreditCard className="h-4 w-4" aria-hidden="true" />
@@ -90,7 +113,7 @@ export function BillingPage() {
           </p>
         </div>
       ) : error ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
           <span>{error}</span>
           <Button size="sm" variant="outline" onClick={loadSubscription}>
             Tentar Novamente
@@ -102,7 +125,7 @@ export function BillingPage() {
           <Card className="border-border bg-card">
             <CardContent className="flex flex-col items-start justify-between gap-4 p-5 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg icon-primary">
                   {getPlanIcon(data.plan.name)}
                 </div>
                 <div>
@@ -110,8 +133,8 @@ export function BillingPage() {
                     <h2 className="font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground">
                       Plano {data.plan.name}
                     </h2>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full border badge-primary px-2.5 py-0.5 text-xs font-medium">
+                      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
                       Assinatura Ativa
                     </span>
                   </div>
@@ -178,7 +201,17 @@ export function BillingPage() {
             </div>
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center">
+          <p className="text-sm font-semibold text-foreground">Nenhuma assinatura encontrada</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted-foreground">
+            O servidor não retornou plano nem cotas para esta clínica. Atualize a página ou fale com o suporte.
+          </p>
+          <Button size="sm" variant="outline" onClick={loadSubscription} className="mt-4">
+            Atualizar
+          </Button>
+        </div>
+      )}
 
       {/* Modal de Comparação e Troca de Planos */}
       {isModalOpen && data && (

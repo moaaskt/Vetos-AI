@@ -25,19 +25,19 @@ export function Toast({ toast, onDismiss }: ToastProps) {
 
   const typeConfig = {
     success: {
-      bg: 'border-emerald-500/25 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
+      bg: 'badge-success',
       icon: CheckCircle,
-      iconColor: 'text-emerald-700 dark:text-emerald-300',
+      iconColor: 'text-white',
     },
     error: {
-      bg: 'border-rose-500/25 bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
+      bg: 'badge-danger',
       icon: AlertCircle,
-      iconColor: 'text-rose-700 dark:text-rose-300',
+      iconColor: 'text-white',
     },
     info: {
-      bg: 'border-sky-500/25 bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-200',
+      bg: 'badge-info',
       icon: Info,
-      iconColor: 'text-sky-700 dark:text-sky-300',
+      iconColor: 'text-white',
     },
   }[toast.type]
 

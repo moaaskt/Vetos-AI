@@ -137,7 +137,7 @@ export function PublicDocumentView() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 font-sans text-foreground">
         <div role="alert" className="w-full max-w-md space-y-6 rounded-lg border border-border bg-card p-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full icon-danger">
             <AlertTriangle className="h-6 w-6" aria-hidden="true" />
           </div>
           <div className="space-y-2">
@@ -159,7 +159,7 @@ export function PublicDocumentView() {
       {/* Barra de Ações Standalone - Ocultada na Impressão */}
       <div className="mb-6 flex w-full max-w-[21cm] flex-col items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 print:hidden sm:flex-row">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg icon-primary">
             <Check className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="text-left">
@@ -204,7 +204,7 @@ export function PublicDocumentView() {
               
               <form onSubmit={handleTutorSign} className="space-y-4 text-left">
                 {submitError && (
-                  <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+                  <div role="alert" className="rounded-lg border alert-danger px-4 py-3 text-sm font-medium">
                     {submitError}
                   </div>
                 )}
@@ -264,7 +264,7 @@ export function PublicDocumentView() {
               </form>
             </div>
           ) : (
-            <div className="rounded-lg border border-primary/30 bg-primary/10 p-5 text-left">
+            <div className="rounded-lg border alert-primary p-5 text-left">
               <div className="mb-3 flex items-center gap-2.5 text-primary">
                 <Check className="h-5 w-5" aria-hidden="true" />
                 <h3 className="text-base font-semibold text-foreground">Termo Assinado Eletronicamente pelo Tutor</h3>

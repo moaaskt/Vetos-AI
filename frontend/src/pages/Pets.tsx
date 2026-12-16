@@ -8,6 +8,7 @@ import { Button } from '../components/ui/button'
 import { Skeleton } from '../components/ui/skeleton'
 import { EmptyState } from '../components/EmptyState'
 import { Input as BaseInput } from '../components/ui/input'
+import { PetAvatar } from '../components/PetAvatar'
 
 export function getSpeciesLabel(species?: string): string {
   switch (species?.toUpperCase()) {
@@ -127,7 +128,7 @@ export function Pets() {
       />
 
       {error && (
-        <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+        <div role="alert" className="flex items-center gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
           <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
           <span>{error}</span>
         </div>
@@ -164,15 +165,19 @@ export function Pets() {
                 to={`/pets/${pet.id}`}
                 className="group flex items-center gap-4 px-4 py-4 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60 active:scale-[0.99] sm:px-5"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <PawPrint className="h-5 w-5" aria-hidden="true" />
-                </span>
+                <PetAvatar
+                  petId={pet.id}
+                  name={pet.name}
+                  photoKey={pet.photoKey}
+                  hasPhoto={pet.hasPhoto}
+                  className="h-11 w-11 rounded-lg"
+                />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span className="truncate font-heading text-base font-semibold tracking-tight text-foreground transition-[color] duration-150 ease-out-strong group-hover:text-primary">
                       {pet.name}
                     </span>
-                    <span className="inline-flex shrink-0 items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                    <span className="inline-flex shrink-0 items-center rounded-full badge-primary px-2.5 py-0.5 text-xs font-medium">
                       {getSpeciesLabel(pet.species)}
                     </span>
                   </span>
@@ -319,14 +324,14 @@ function PetModal({
         </label>
 
         {clients.length === 0 && (
-          <div className="flex items-center gap-3 rounded-lg border border-amber-600/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-300">
-            <AlertCircle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="flex items-center gap-3 rounded-lg border alert-warning px-4 py-3 text-sm font-medium">
+            <AlertCircle className="h-5 w-5 shrink-0 text-amber-600" />
             <span>Cadastre ao menos um tutor responsável antes de incluir prontuários de pacientes.</span>
           </div>
         )}
 
         {error && (
-          <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+          <div role="alert" className="flex items-center gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
             <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
             <span>{error}</span>
           </div>

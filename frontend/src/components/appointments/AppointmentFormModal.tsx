@@ -66,7 +66,7 @@ export function AppointmentFormModal({
     <Modal title="Nova consulta" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+          <div role="alert" className="flex items-center gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
             <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
             <span>{error}</span>
           </div>

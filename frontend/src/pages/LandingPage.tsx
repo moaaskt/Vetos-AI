@@ -8,14 +8,11 @@ import {
   ExternalLink,
   FileSignature,
   Menu,
-  Moon,
   PawPrint,
-  Sun,
   Syringe,
   X,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { useTheme } from '../context/ThemeContext'
 
 /*
  * Landing page — refinamento dentro da identidade "The Clinical Sanctuary".
@@ -225,7 +222,6 @@ const demoTour = [
 
 export function LandingPage() {
   const { isAuthenticated, user } = useAuth()
-  const { theme, toggleTheme } = useTheme()
   const reduceMotion = useReducedMotion()
   const rise = useRiseVariants()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -233,7 +229,7 @@ export function LandingPage() {
   const dashboardUrl = user?.role === 'SUPERADMIN' ? '/super-admin/dashboard' : '/dashboard'
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground selection:bg-primary/25 selection:text-foreground">
+    <div className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground selection:bg-teal-800 selection:text-white">
       {/* ─── Header ─────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 border-b border-border bg-background">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -260,18 +256,6 @@ export function LandingPage() {
           </nav>
 
           <div className="hidden items-center gap-2 lg:flex">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className={`flex h-11 w-11 items-center justify-center rounded-lg border border-border text-muted-foreground hover:border-primary/50 hover:text-foreground ${pressable}`}
-              aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
             {isAuthenticated ? (
               <Link to={dashboardUrl} className={btnPrimary}>
                 Acessar o painel
@@ -286,18 +270,6 @@ export function LandingPage() {
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className={`flex h-11 w-11 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground ${pressable}`}
-              aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
@@ -628,7 +600,7 @@ export function LandingPage() {
                 </Link>
                 <Link
                   to="/register"
-                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-primary/50 bg-background px-6 py-3 text-sm font-semibold text-primary hover:border-primary hover:bg-primary/5 ${pressable}`}
+                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-primary/50 bg-background px-6 py-3 text-sm font-semibold text-primary hover:border-primary hover:bg-accent ${pressable}`}
                 >
                   Criar clínica
                 </Link>

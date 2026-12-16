@@ -23,9 +23,12 @@ import {
 type User = {
   id?: string
   email: string
+  name?: string
   role?: string
   clinicId?: string
   isImpersonating?: boolean
+  /** Senha temporária (convite/reset): exige troca no primeiro acesso. */
+  mustChangePassword?: boolean
 }
 
 type Clinic = {
@@ -41,6 +44,8 @@ type AuthContextValue = {
   login: (email: string, password: string) => Promise<User | null>
   register: (clinicName: string, email: string, password: string) => Promise<User | null>
   logout: () => void
+  updateUser: (partial: Partial<User>) => void
+  updateClinic: (partial: Partial<Clinic>) => void
   impersonate: (clinicId: string) => Promise<void>
   exitImpersonation: () => void
 }
@@ -57,9 +62,11 @@ function decodeUser(token: string): User | null {
   return {
     id: decoded.sub,
     email: decoded.email,
+    name: decoded.name,
     role: decoded.role,
     clinicId: decoded.clinicId,
     isImpersonating: decoded.isImpersonating,
+    mustChangePassword: decoded.mustChangePassword,
   }
 }
 
@@ -138,13 +145,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const response = await api.post<{ access_token: string }>('/auth/login', {
+      const response = await api.post<{
+        access_token: string
+        user?: User
+        clinic?: Clinic
+      }>('/auth/login', {
         email,
         password,
       })
       const nextToken = response.data.access_token
-      const nextUser = decodeUser(nextToken)
-      persistSession(nextToken, nextUser, null)
+      // A resposta pode trazer name/mustChangePassword que o JWT não tem;
+      // contas demo (quick-login) não têm a flag e seguem direto.
+      const decoded = decodeUser(nextToken)
+      const nextUser = response.data.user
+        ? { ...decoded, ...response.data.user }
+        : decoded
+      persistSession(nextToken, nextUser, response.data.clinic ?? null)
       return nextUser
     },
     [persistSession],
@@ -162,7 +178,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
       })
       const nextToken = response.data.access_token
-      const nextUser = response.data.user ?? decodeUser(nextToken)
+      const nextUser = response.data.user
+        ? { ...decodeUser(nextToken), ...response.data.user }
+        : decodeUser(nextToken)
       persistSession(
         nextToken,
         nextUser,
@@ -178,6 +196,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(null)
     setUser(null)
     setClinic(null)
+  }, [])
+
+  const updateUser = useCallback((partial: Partial<User>) => {
+    setUser((current) => {
+      if (!current) return current
+      const next = { ...current, ...partial }
+      localStorage.setItem(USER_KEY, JSON.stringify(next))
+      return next
+    })
+  }, [])
+
+  const updateClinic = useCallback((partial: Partial<Clinic>) => {
+    setClinic((current) => {
+      const next = { ...(current ?? { name: '' }), ...partial }
+      localStorage.setItem(CLINIC_KEY, JSON.stringify(next))
+      return next
+    })
   }, [])
 
   const impersonate = useCallback(
@@ -212,10 +247,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
+      updateUser,
+      updateClinic,
       impersonate,
       exitImpersonation,
     }),
-    [clinic, login, logout, register, token, user, impersonate, exitImpersonation],
+    [clinic, login, logout, register, token, user, updateUser, updateClinic, impersonate, exitImpersonation],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

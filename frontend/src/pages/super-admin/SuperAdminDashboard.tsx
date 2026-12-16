@@ -138,7 +138,7 @@ export function SuperAdminDashboard() {
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground"
+          className="flex items-center gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground"
         >
           <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
           <span>{error}</span>

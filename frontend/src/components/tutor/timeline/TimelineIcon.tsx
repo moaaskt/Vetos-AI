@@ -1,15 +1,15 @@
 import { cn } from '../../../lib/utils';
 
 // ─── Semantic tone tokens ────────────────────────────────────────────────────
-// Tint translúcido + texto escuro no claro / claro no dark (legível nos dois temas).
-// Hue references are aligned with the DESIGN.md OKLCH palette.
+// Cores sólidas de status (classes .icon-* do index.css): fundo sólido
+// escuro + ícone claro, sem tint pastel.
 const toneStyles: Record<string, { bg: string; text: string }> = {
-  blue:    { bg: 'bg-blue-500/10',    text: 'text-blue-700 dark:text-blue-300'    },
-  green:   { bg: 'bg-emerald-500/10', text: 'text-emerald-700 dark:text-emerald-300' },
-  amber:   { bg: 'bg-amber-500/10',   text: 'text-amber-700 dark:text-amber-300'   },
-  red:     { bg: 'bg-rose-500/10',     text: 'text-rose-700 dark:text-rose-300'     },
-  purple:  { bg: 'bg-violet-500/10',  text: 'text-violet-700 dark:text-violet-300'  },
-  neutral: { bg: 'bg-muted',    text: 'text-muted-foreground'    },
+  blue:    { bg: 'icon-info',    text: '' },
+  green:   { bg: 'icon-success', text: '' },
+  amber:   { bg: 'icon-warning', text: '' },
+  red:     { bg: 'icon-danger',  text: '' },
+  purple:  { bg: 'icon-violet',  text: '' },
+  neutral: { bg: 'icon-neutral', text: '' },
 };
 
 function getTone(tone?: string) {

@@ -14,7 +14,7 @@ export function TutorLayout({ children }: TutorLayoutProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="font-heading text-xl font-semibold tracking-[-0.02em] text-foreground">VetOS</span>
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Tutor</span>
+            <span className="rounded-full badge-primary px-2 py-0.5 text-xs font-medium">Tutor</span>
           </div>
           <button
             type="button"

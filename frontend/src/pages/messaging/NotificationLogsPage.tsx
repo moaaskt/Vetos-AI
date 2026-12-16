@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { notificationsApi } from '../../api/notifications'
 import type { NotificationLog, GetLogsParams } from '../../api/notifications'
+import { formatDateTimeWithPreferences, useDisplayPreferences } from '../../lib/datePreferences'
 
 export function NotificationLogsPage() {
   const [logs, setLogs] = useState<NotificationLog[]>([])
@@ -29,6 +30,8 @@ export function NotificationLogsPage() {
     to: '',
   })
   const [retryingLogId, setRetryingLogId] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const displayPreferences = useDisplayPreferences()
   const [selectedLogForPreview, setSelectedLogForPreview] = useState<NotificationLog | null>(null)
 
   // Global Alert
@@ -41,6 +44,7 @@ export function NotificationLogsPage() {
 
   const loadLogs = async () => {
     setIsLoadingLogs(true)
+    setLoadError('')
     try {
       const data = await notificationsApi.getLogs(logsFilters)
       setLogs(data.items)
@@ -48,7 +52,7 @@ export function NotificationLogsPage() {
       setTotalPages(data.totalPages)
     } catch (err) {
       console.error(err)
-      showAlert('Falha ao carregar o histórico de envios.', 'error')
+      setLoadError('Falha ao carregar o histórico de envios.')
     } finally {
       setIsLoadingLogs(false)
     }
@@ -208,6 +212,17 @@ export function NotificationLogsPage() {
             <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
             <span>Carregando histórico...</span>
           </div>
+        ) : loadError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-6 py-8 text-sm font-medium text-foreground">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={loadLogs}
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+            >
+              Tentar novamente
+            </button>
+          </div>
         ) : logs.length === 0 ? (
           <div className="px-6 py-12 text-center text-sm leading-relaxed text-muted-foreground">
             Nenhum registro de notificação encontrado com os filtros atuais.
@@ -238,27 +253,27 @@ export function NotificationLogsPage() {
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-2 flex-wrap">
                         {log.channel === 'EMAIL' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                          <span className="inline-flex items-center gap-1 rounded-full badge-neutral px-2 py-0.5 text-xs font-medium">
                             <Mail className="h-3 w-3" aria-hidden="true" /> E-MAIL
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                          <span className="inline-flex items-center gap-1 rounded-full badge-primary px-2 py-0.5 text-xs font-medium">
                             <MessageSquare className="h-3 w-3" aria-hidden="true" /> WHATSAPP
                           </span>
                         )}
-                        <span className="max-w-[180px] truncate rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                        <span className="max-w-[180px] truncate rounded-full badge-neutral px-2 py-0.5 text-xs">
                           {getEventLabel(log.event)}
                         </span>
                       </div>
                     </td>
                     <td className="px-5 py-4">
                       {log.status === 'SENT' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                        <span className="inline-flex items-center gap-1 rounded-full badge-primary px-2 py-0.5 text-xs font-medium">
                           <Check className="h-3 w-3" aria-hidden="true" /> ENVIADO
                         </span>
                       ) : log.status === 'FAILED' ? (
                         <div className="flex flex-col items-start gap-1">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                          <span className="inline-flex items-center gap-1 rounded-full badge-danger px-2 py-0.5 text-xs font-medium">
                             <XCircle className="h-3 w-3" aria-hidden="true" /> FALHOU
                           </span>
                           {log.errorMessage && (
@@ -268,13 +283,13 @@ export function NotificationLogsPage() {
                           )}
                         </div>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-full badge-warning px-2 py-0.5 text-xs font-medium">
                           <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> PENDENTE
                         </span>
                       )}
                     </td>
                     <td className="px-5 py-4 text-sm text-muted-foreground tabular-nums">
-                      {new Date(log.createdAt).toLocaleString('pt-BR')}
+                      {formatDateTimeWithPreferences(log.createdAt, displayPreferences)}
                     </td>
                     <td className="px-5 py-4 text-right">
                       <div className="flex justify-end gap-2">
@@ -376,7 +391,7 @@ export function NotificationLogsPage() {
                 </div>
               </div>
               {selectedLogForPreview.errorMessage && (
-                <div className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-destructive">
+                <div className="space-y-1 rounded-lg border alert-danger p-4">
                   <span className="block text-xs font-semibold">Mensagem de Erro do Servidor:</span>
                   <p className="break-words font-mono text-xs leading-relaxed">{selectedLogForPreview.errorMessage}</p>
                 </div>

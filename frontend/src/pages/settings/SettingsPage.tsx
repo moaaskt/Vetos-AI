@@ -19,16 +19,16 @@ export function SettingsPage() {
       icon: CreditCard,
       active: true,
       badge: 'Ativo',
-      badgeClass: 'bg-primary/10 text-primary border-primary/20',
+      badgeClass: 'badge-primary',
     },
     {
       to: '/settings/messaging',
       title: 'Mensageria e Notificações',
-      description: 'Configure servidores de e-mail SMTP, simule WhatsApp, gerencie modelos de mensagens e acompanhe o histórico de envios com auditoria em tempo real.',
+      description: 'Configure o servidor de e-mail SMTP e o WhatsApp oficial (Meta), gerencie modelos de mensagens, reengajamento e o histórico de envios.',
       icon: Bell,
       active: true,
       badge: 'Ativo',
-      badgeClass: 'bg-primary/10 text-primary border-primary/20',
+      badgeClass: 'badge-primary',
     },
     {
       to: '/settings/vaccines',
@@ -37,34 +37,34 @@ export function SettingsPage() {
       icon: Syringe,
       active: true,
       badge: 'Novo',
-      badgeClass: 'bg-primary/10 text-primary border-primary/20',
+      badgeClass: 'badge-success',
     },
     {
-      to: '#',
+      to: '/settings/profile',
       title: 'Perfil da Clínica',
       description: 'Edite as informações gerais da clínica, detalhes de contato, endereços, logo e horários de funcionamento operacional.',
       icon: Building2,
-      active: false,
-      badge: 'Em Breve',
-      badgeClass: 'bg-muted text-muted-foreground border-border',
+      active: true,
+      badge: 'Novo',
+      badgeClass: 'badge-success',
     },
     {
-      to: '#',
+      to: '/settings/team',
       title: 'Equipe e Permissões',
       description: 'Gerencie os usuários do sistema, convide veterinários e secretários, e ajuste os níveis de acesso (RBAC) de cada membro.',
       icon: Users,
-      active: false,
-      badge: 'Em Breve',
-      badgeClass: 'bg-muted text-muted-foreground border-border',
+      active: true,
+      badge: 'Novo',
+      badgeClass: 'badge-success',
     },
     {
-      to: '#',
+      to: '/settings/preferences',
       title: 'Preferências Gerais',
       description: 'Ajuste preferências de sistema, fusos horários locais, formatos de data e comportamento padrão de lembretes da agenda.',
       icon: Sliders,
-      active: false,
-      badge: 'Em Breve',
-      badgeClass: 'bg-muted text-muted-foreground border-border',
+      active: true,
+      badge: 'Novo',
+      badgeClass: 'badge-success',
     },
   ]
 
@@ -85,14 +85,14 @@ export function SettingsPage() {
                   <div
                     className={`flex h-10 w-10 items-center justify-center rounded-lg ${
                       card.active
-                        ? 'bg-primary/10 text-primary'
-                        : 'bg-secondary text-muted-foreground'
+                        ? 'icon-primary'
+                        : 'icon-neutral'
                     }`}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <span
-                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${card.badgeClass}`}
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${card.badgeClass}`}
                   >
                     {card.badge}
                   </span>

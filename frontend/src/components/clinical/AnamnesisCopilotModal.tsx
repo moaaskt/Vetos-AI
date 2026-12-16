@@ -127,13 +127,13 @@ export function AnamnesisCopilotModal({
   const urgencyBadgeStyle = (level: string) => {
     switch (level) {
       case 'CRITICAL':
-        return 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300';
+        return 'badge-danger';
       case 'HIGH':
-        return 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300';
+        return 'badge-warning';
       case 'MEDIUM':
-        return 'border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-300';
+        return 'badge-info';
       default:
-        return 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
+        return 'badge-success';
     }
   };
 
@@ -142,7 +142,7 @@ export function AnamnesisCopilotModal({
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="border-b border-border pb-3">
           <DialogTitle className="flex items-center gap-2 font-heading text-lg font-semibold tracking-[-0.02em] text-foreground">
-            <span className="rounded-lg border border-primary/20 bg-primary/10 p-1.5 text-primary">
+            <span className="rounded-lg border icon-primary p-1.5">
               <Sparkles className="h-5 w-5" />
             </span>
             Copilot de Anamnese & Apoio Diagnóstico
@@ -208,7 +208,7 @@ export function AnamnesisCopilotModal({
 
           {/* Mensagem de Erro Amigável */}
           {errorMsg && (
-            <div className="flex items-center gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground animate-in fade-in-0 duration-200" role="alert">
+            <div className="flex items-center gap-2.5 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground animate-in fade-in-0 duration-200" role="alert">
               <XCircle className="h-4 w-4 shrink-0 text-destructive" />
               <span>{errorMsg}</span>
             </div>
@@ -236,7 +236,7 @@ export function AnamnesisCopilotModal({
                     Urgência: {suggestion.urgencyLevel}
                   </span>
                   {suggestion.source === 'FALLBACK' && (
-                    <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                    <span className="inline-flex items-center rounded-full border badge-neutral px-2 py-0.5 text-xs font-medium">
                       Modo Offline
                     </span>
                   )}
@@ -264,10 +264,10 @@ export function AnamnesisCopilotModal({
                             <span
                               className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${
                                 d.probability === 'ALTA'
-                                  ? 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                                  ? 'badge-danger'
                                   : d.probability === 'MEDIA'
-                                  ? 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                                  : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                  ? 'badge-warning'
+                                  : 'badge-success'
                               }`}
                             >
                               {d.probability}
@@ -278,7 +278,7 @@ export function AnamnesisCopilotModal({
                           </p>
                         </div>
                         <div className="flex items-center justify-between border-t border-border pt-2 text-xs">
-                          <span className="select-all rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
+                          <span className="select-all rounded-md border badge-primary px-2 py-0.5 font-mono text-xs font-medium tabular-nums">
                             {d.cidV}
                           </span>
                         </div>
@@ -312,8 +312,8 @@ export function AnamnesisCopilotModal({
                         <span
                           className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${
                             e.priority === 'ESSENCIAL'
-                              ? 'border-primary/25 bg-primary/10 text-primary'
-                              : 'border-border bg-muted text-muted-foreground'
+                              ? 'badge-primary'
+                              : 'badge-neutral'
                           }`}
                         >
                           {e.priority}
@@ -326,12 +326,12 @@ export function AnamnesisCopilotModal({
 
               {/* Alertas de Risco */}
               {suggestion.riskAlerts && suggestion.riskAlerts.length > 0 && (
-                <div className="space-y-1 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3">
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-300">
+                <div className="space-y-1 rounded-lg border alert-warning p-3">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-amber-700">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     Alertas de Fatores de Risco & Contraindicações
                   </span>
-                  <ul className="list-inside list-disc space-y-0.5 text-sm leading-relaxed text-amber-900 dark:text-amber-100">
+                  <ul className="list-inside list-disc space-y-0.5 text-sm leading-relaxed text-amber-900">
                     {suggestion.riskAlerts.map((alert: string, idx: number) => (
                       <li key={idx}>{alert}</li>
                     ))}
@@ -342,12 +342,12 @@ export function AnamnesisCopilotModal({
               {/* Condutas Sugeridas */}
               {suggestion.suggestedConduct &&
                 suggestion.suggestedConduct.length > 0 && (
-                  <div className="space-y-1 rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3">
-                    <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                  <div className="space-y-1 rounded-lg border alert-success p-3">
+                    <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Condutas Terapêuticas & Suporte Imediato
                     </span>
-                    <ul className="list-inside list-disc space-y-0.5 text-sm leading-relaxed text-emerald-900 dark:text-emerald-100">
+                    <ul className="list-inside list-disc space-y-0.5 text-sm leading-relaxed text-emerald-900">
                       {suggestion.suggestedConduct.map(
                         (conduct: string, idx: number) => (
                           <li key={idx}>{conduct}</li>

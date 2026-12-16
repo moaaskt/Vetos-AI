@@ -20,6 +20,7 @@ import { Button } from '../../components/ui/button'
 import { Skeleton } from '../../components/ui/skeleton'
 import { Toast, type ToastMessage } from '../../components/ui/toast'
 import { aiApi, type ReengagementCandidate } from '../../lib/api'
+import { formatDateWithPreferences, useDisplayPreferences } from '../../lib/datePreferences'
 
 export function ReengagementPage() {
   const [candidates, setCandidates] = useState<ReengagementCandidate[]>([])
@@ -28,19 +29,18 @@ export function ReengagementPage() {
   const [selectedCandidate, setSelectedCandidate] = useState<ReengagementCandidate | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [toast, setToast] = useState<ToastMessage | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const displayPreferences = useDisplayPreferences()
 
   async function loadCandidates() {
     setIsLoading(true)
+    setLoadError('')
     try {
       const data = await aiApi.getReengagementCandidates()
       setCandidates(data)
     } catch (error) {
       console.error('[ReengagementPage] Erro ao carregar candidatos:', error)
-      setToast({
-        id: String(Date.now()),
-        type: 'error',
-        message: 'Assistente de IA temporariamente indisponível. Tente novamente em instantes.',
-      })
+      setLoadError('Assistente de IA temporariamente indisponível. Tente novamente em instantes.')
     } finally {
       setIsLoading(false)
     }
@@ -119,7 +119,7 @@ export function ReengagementPage() {
             <h1 className="font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground">
               Painel de Reengajamento & Retenção
             </h1>
-            <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+            <span className="rounded-full badge-primary px-2.5 py-0.5 text-xs font-medium">
               Groq LLaMA 3.1
             </span>
           </div>
@@ -178,7 +178,7 @@ export function ReengagementPage() {
 
         <div className="space-y-2 p-5">
           <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <Clock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <Clock className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
             <span>Inatividade Moderada (90-180d)</span>
           </p>
           <p className="flex items-baseline gap-2">
@@ -240,9 +240,16 @@ export function ReengagementPage() {
             <Skeleton className="h-12 w-full rounded-lg bg-muted" />
             <Skeleton className="h-12 w-full rounded-lg bg-muted" />
           </div>
+        ) : loadError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-6 py-8 text-sm font-medium text-foreground">
+            <span>{loadError}</span>
+            <Button type="button" variant="outline" size="sm" onClick={loadCandidates}>
+              Tentar novamente
+            </Button>
+          </div>
         ) : filteredCandidates.length === 0 ? (
           <div className="p-12 text-center space-y-3">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full icon-primary">
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <h3 className="text-base font-semibold text-foreground">Nenhum cliente inativo encontrado</h3>
@@ -267,11 +274,7 @@ export function ReengagementPage() {
               <tbody className="divide-y divide-border">
                 {filteredCandidates.map((candidate) => {
                   const isCritical = candidate.daysInactive >= 180
-                  const lastVisitFormatted = new Date(candidate.lastVisitDate).toLocaleDateString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                  })
+                  const lastVisitFormatted = formatDateWithPreferences(candidate.lastVisitDate, displayPreferences)
 
                   return (
                     <tr
@@ -281,7 +284,7 @@ export function ReengagementPage() {
                       {/* Tutor */}
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2.5">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary" aria-hidden="true">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full icon-primary text-xs font-semibold" aria-hidden="true">
                             {candidate.clientName.charAt(0).toUpperCase()}
                           </div>
                           <div>
@@ -300,7 +303,7 @@ export function ReengagementPage() {
 
                       {/* Pet */}
                       <td className="px-5 py-4">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-foreground">
+                        <span className="inline-flex items-center gap-1.5 rounded-full badge-neutral px-2.5 py-1 text-xs font-medium">
                           <PawPrint className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                           {candidate.petName}
                           <span className="text-muted-foreground">
@@ -322,8 +325,8 @@ export function ReengagementPage() {
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums ${
                             isCritical
-                              ? 'bg-destructive/10 text-destructive'
-                              : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                              ? 'badge-danger'
+                              : 'badge-warning'
                           }`}
                         >
                           <Clock className="h-3 w-3" aria-hidden="true" />

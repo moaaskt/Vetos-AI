@@ -118,6 +118,8 @@ export type Pet = {
   id: string
   name: string
   species: string
+  photoKey?: string | null
+  hasPhoto?: boolean
   breed?: string | null
   age?: number | null
   clientId: string

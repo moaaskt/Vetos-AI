@@ -58,7 +58,7 @@ export function TutorDashboard() {
                       to={`/tutor/pets/${pet.id}`}
                       className="group flex min-h-16 items-center gap-4 px-5 py-4 transition-[background-color,transform] duration-150 ease-out-strong hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70 active:scale-[0.99]"
                     >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg icon-primary">
                         <PawPrint className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">

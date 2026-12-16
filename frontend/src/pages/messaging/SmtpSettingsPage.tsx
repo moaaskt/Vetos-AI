@@ -14,6 +14,7 @@ import type { NotificationConfig } from '../../api/notifications'
 export function SmtpSettingsPage() {
   const [config, setConfig] = useState<NotificationConfig | null>(null)
   const [isLoadingConfig, setIsLoadingConfig] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [isSavingConfig, setIsSavingConfig] = useState(false)
   const [isTestingSmtp, setIsTestingSmtp] = useState(false)
   const [isSendingTestEmail, setIsSendingTestEmail] = useState(false)
@@ -39,6 +40,7 @@ export function SmtpSettingsPage() {
 
   const loadConfig = async () => {
     setIsLoadingConfig(true)
+    setLoadError('')
     try {
       const data = await notificationsApi.getConfig()
       setConfig(data)
@@ -51,7 +53,7 @@ export function SmtpSettingsPage() {
       setEmailEnabled(data.emailEnabled)
     } catch (err: any) {
       console.error(err)
-      showAlert('Falha ao carregar as configurações de notificação.', 'error')
+      setLoadError(err.response?.data?.message || 'Falha ao carregar as configurações de notificação.')
     } finally {
       setIsLoadingConfig(false)
     }
@@ -170,12 +172,23 @@ export function SmtpSettingsPage() {
           <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
           <span>Carregando configurações de mensageria...</span>
         </div>
+      ) : loadError ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={loadConfig}
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+          >
+            Tentar novamente
+          </button>
+        </div>
       ) : (
         <form onSubmit={handleSaveConfig} className="space-y-6">
           <div className="space-y-6 rounded-lg border border-border bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg icon-primary">
                   <Mail className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
@@ -240,7 +253,7 @@ export function SmtpSettingsPage() {
                 <label htmlFor="smtp-password" className="text-sm font-medium text-foreground flex items-center gap-1.5">
                   Senha SMTP
                   {config?.hasSmtpPassword && (
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Salva</span>
+                    <span className="rounded-full badge-primary px-2 py-0.5 text-xs font-medium">Salva</span>
                   )}
                 </label>
                 <div className="relative">

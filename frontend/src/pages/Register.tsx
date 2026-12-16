@@ -45,7 +45,7 @@ export function Register() {
           className="space-y-6 rounded-lg border border-border bg-card p-6 sm:p-8"
         >
           <div className="flex items-center gap-3.5 border-b border-border pb-5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg icon-primary">
               <Building2 className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
@@ -95,7 +95,7 @@ export function Register() {
           </div>
 
           {error && (
-            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+            <div role="alert" className="rounded-lg border alert-danger px-4 py-3 text-sm font-medium">
               {error}
             </div>
           )}

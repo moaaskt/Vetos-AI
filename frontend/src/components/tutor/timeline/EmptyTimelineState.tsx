@@ -6,7 +6,7 @@ export function EmptyTimelineState({ petName }: EmptyTimelineStateProps) {
   return (
     <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 px-6 py-16 text-center animate-in fade-in-0 duration-200">
       <div
-        className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-2xl"
+        className="mb-4 flex h-12 w-12 items-center justify-center rounded-full solid-primary text-2xl"
         aria-hidden="true"
       >
         🐾

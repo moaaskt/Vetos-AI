@@ -40,9 +40,9 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
 
   const renderVaccineBadge = (days: number | null) => {
     if (days === null) return null
-    if (days === 0) return <span className="inline-flex items-center rounded-full bg-destructive px-2.5 py-0.5 text-[11px] font-semibold text-destructive-foreground">Vence Hoje</span>
-    if (days === 1) return <span className="inline-flex items-center rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">Amanhã</span>
-    return <span className="inline-flex items-center rounded-full border border-amber-600/40 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400">Em {days} dias</span>
+    if (days === 0) return <span className="inline-flex items-center rounded-full badge-danger px-2.5 py-0.5 text-[11px] font-semibold">Vence Hoje</span>
+    if (days === 1) return <span className="inline-flex items-center rounded-full badge-warning px-2.5 py-0.5 text-[11px] font-semibold">Amanhã</span>
+    return <span className="inline-flex items-center rounded-full border badge-warning px-2.5 py-0.5 text-[11px] font-semibold">Em {days} dias</span>
   }
 
   return (
@@ -52,7 +52,7 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
         <Card className="border-border bg-card">
           <CardHeader className="border-b border-border pb-4">
             <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
-              <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
               Vacinas a Vencer (Próximos 7 Dias)
             </CardTitle>
             <CardDescription className="text-xs">
@@ -151,7 +151,7 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
                               </span>
                             ) : (
                               <span className="flex items-center gap-1">
-                                <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                                <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
                                 Nunca consultou (cadastrado em {formatDate(client.lastActiveDate)})
                               </span>
                             )}
@@ -173,7 +173,7 @@ export function AlertsActionsTab({ trends }: AlertsActionsTabProps) {
                         </div>
                       </div>
                       <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto mt-2 sm:mt-0">
-                        <span className="inline-flex items-center rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11px] font-semibold text-destructive tabular-nums">
+                        <span className="inline-flex items-center rounded-full badge-danger px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
                           {days} dias sem atividade
                         </span>
                         <Button 

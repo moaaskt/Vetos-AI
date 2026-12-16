@@ -70,18 +70,18 @@ export function NotificationTrendChart({ data }: NotificationTrendChartProps) {
                 >
                   {item.failed > 0 && (
                     <div
-                      className="w-full bg-destructive/70 transition-colors duration-150 group-hover:bg-destructive"
+                      className="w-full bg-red-700 transition-colors duration-150 group-hover:bg-red-800"
                       style={{ height: `${failedPercentage}%` }}
                     />
                   )}
                   {item.sent > 0 && (
                     <div
-                      className="w-full bg-primary/50 transition-colors duration-150 group-hover:bg-primary"
+                      className="w-full bg-teal-700 transition-colors duration-150 group-hover:bg-teal-800"
                       style={{ height: `${sentPercentage}%` }}
                     />
                   )}
                   {total === 0 && (
-                    <div className="h-[2px] w-full bg-secondary group-hover:bg-muted-foreground/40" />
+                    <div className="h-[2px] w-full bg-slate-200 group-hover:bg-slate-400" />
                   )}
                 </div>
               </div>

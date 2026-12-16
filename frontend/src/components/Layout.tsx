@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   CalendarDays,
   LayoutDashboard,
@@ -12,8 +12,6 @@ import {
   Building2,
   X,
   AlertTriangle,
-  Sun,
-  Moon,
   Settings,
   BarChart3,
   Syringe,
@@ -21,8 +19,10 @@ import {
 } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { useTheme } from '../context/ThemeContext'
 import { Button } from './ui/button'
+import { MustChangePasswordGate } from './MustChangePasswordGate'
+import { settingsApi } from '../api/settings'
+import { cacheDisplayPreferences, type DateFormatPreference } from '../lib/datePreferences'
 
 type NavItem = {
   to: string
@@ -54,20 +54,78 @@ function navLinkClass(isActive: boolean, isCollapsed = false): string {
     `flex min-h-10 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-[background-color,color,transform] duration-150 ${easeOut} ${focusRing} active:scale-[0.97]`,
     isCollapsed ? 'justify-center px-0' : '',
     isActive
-      ? 'bg-primary/10 font-semibold text-primary'
+      ? 'solid-primary font-semibold'
       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
   ].join(' ')
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { user, clinic, logout, exitImpersonation } = useAuth()
-  const { theme, toggleTheme } = useTheme()
+  const { user, clinic, logout, exitImpersonation, updateClinic } = useAuth()
+  const [clinicLogoUrl, setClinicLogoUrl] = useState<string | null>(null)
+  const clinicLogoUrlRef = useRef<string | null>(null)
   const location = useLocation()
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   const currentNavItems =
     user?.role === 'SUPERADMIN' && !user?.isImpersonating ? superAdminNavItems : navItems
+
+  // Uma vez por sessão (e ao trocar de clínica no suporte): popula o cache
+  // de fuso/formato de data e reflete nome/logo do Perfil da Clínica na
+  // sidebar/header. Falha aqui não bloqueia nada: usa o que já está salvo.
+  const isClinicUser = Boolean(user) && !(user?.role === 'SUPERADMIN' && !user?.isImpersonating)
+  const loadClinicIdentity = useCallback(async () => {
+    const [preferencesResult, profileResult] = await Promise.allSettled([
+      settingsApi.getPreferences(),
+      settingsApi.getProfile(),
+    ])
+    if (preferencesResult.status === 'fulfilled') {
+      const preferences = preferencesResult.value
+      cacheDisplayPreferences({
+        timezone: preferences.timezone ?? undefined,
+        dateFormat: (preferences.dateFormat as DateFormatPreference) ?? undefined,
+      })
+    }
+    if (profileResult.status === 'fulfilled') {
+      const profile = profileResult.value
+      if (profile.name) updateClinic({ name: profile.name })
+      const shouldFetchLogo =
+        profile.hasLogo === true ||
+        Boolean(profile.logoKey) ||
+        (profile.hasLogo === undefined && profile.logoKey === undefined)
+      if (shouldFetchLogo) {
+        try {
+          const objectUrl = await settingsApi.fetchLogoObjectUrl()
+          if (clinicLogoUrlRef.current) URL.revokeObjectURL(clinicLogoUrlRef.current)
+          clinicLogoUrlRef.current = objectUrl
+          setClinicLogoUrl(objectUrl)
+          return
+        } catch {
+          // Sem logo acessível: mantém o ícone padrão.
+        }
+      }
+    }
+    if (clinicLogoUrlRef.current) URL.revokeObjectURL(clinicLogoUrlRef.current)
+    clinicLogoUrlRef.current = null
+    setClinicLogoUrl(null)
+  }, [updateClinic])
+
+  useEffect(() => {
+    if (!isClinicUser) return
+    void (async () => {
+      await loadClinicIdentity()
+    })()
+    // Perfil salvo na tela de Configurações reflete aqui sem recarregar.
+    const onProfileChanged = () => loadClinicIdentity()
+    window.addEventListener('vetos:clinic-profile-changed', onProfileChanged)
+    return () => window.removeEventListener('vetos:clinic-profile-changed', onProfileChanged)
+  }, [isClinicUser, user?.clinicId, user?.isImpersonating, loadClinicIdentity])
+
+  useEffect(() => {
+    return () => {
+      if (clinicLogoUrlRef.current) URL.revokeObjectURL(clinicLogoUrlRef.current)
+    }
+  }, [])
 
   const getBreadcrumb = () => {
     const path = location.pathname
@@ -86,20 +144,31 @@ export function Layout({ children }: { children: React.ReactNode }) {
     if (path.includes('settings/messaging/reengagement'))
       return 'Configurações / Mensageria / Reengajamento IA'
     if (path.includes('settings/messaging')) return 'Configurações / Mensageria'
+    if (path.includes('settings/profile')) return 'Configurações / Perfil da Clínica'
+    if (path.includes('settings/team')) return 'Configurações / Equipe e Permissões'
+    if (path.includes('settings/preferences')) return 'Configurações / Preferências Gerais'
     if (path.includes('settings')) return 'Configurações'
     if (path.includes('billing')) return 'Faturamento & Assinatura'
     return 'Ambiente de Trabalho'
   }
 
-  const roleLabel = user?.role === 'SUPERADMIN' ? 'Administrador' : 'Gestor'
-  const userInitial = user?.email?.charAt(0).toUpperCase() ?? 'U'
+  const roleLabel =
+    user?.role === 'SUPERADMIN'
+      ? 'Administrador'
+      : user?.role === 'STAFF'
+        ? 'Equipe'
+        : 'Gestor'
+  const userInitial = (user?.name ?? user?.email)?.charAt(0).toUpperCase() ?? 'U'
+  const userDisplayName = user?.name ?? user?.email ?? 'Usuário'
+  const userSubtitle = user?.name && user?.email ? `${roleLabel} · ${user.email}` : roleLabel
 
   return (
-    <div className="flex min-h-screen flex-col bg-background font-sans text-foreground selection:bg-primary/20 selection:text-primary">
+    <div className="flex min-h-screen flex-col bg-background font-sans text-foreground selection:bg-teal-800 selection:text-white">
+      <MustChangePasswordGate />
       {user?.isImpersonating && (
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-b border-amber-600/40 bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-950 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-100">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-b border-amber-600 badge-warning px-4 py-2 text-center text-sm font-medium">
           <AlertTriangle
-            className="h-4 w-4 shrink-0 text-amber-800 dark:text-amber-300"
+            className="h-4 w-4 shrink-0 text-amber-950"
             aria-hidden="true"
           />
           <span>
@@ -109,7 +178,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={exitImpersonation}
-            className={`inline-flex min-h-9 items-center rounded-md bg-amber-700 px-3 py-1.5 text-xs font-semibold text-white transition-[background-color,transform] duration-150 ${easeOut} hover:bg-amber-800 ${focusRing} active:scale-[0.97] dark:bg-amber-400 dark:text-slate-950 dark:hover:bg-amber-300`}
+            className={`inline-flex min-h-9 items-center rounded-md bg-amber-700 px-3 py-1.5 text-xs font-semibold text-white transition-[background-color,transform] duration-150 ${easeOut} hover:bg-amber-800 ${focusRing} active:scale-[0.97]`}
           >
             Encerrar sessão
           </button>
@@ -126,9 +195,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div
               className={`flex min-w-0 items-center gap-3 ${isCollapsed ? 'w-full justify-center' : ''}`}
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary font-bold text-primary-foreground">
-                <PawPrint className="h-5 w-5" aria-hidden="true" />
-              </div>
+              <ClinicBrandMark logoUrl={clinicLogoUrl} clinicName={clinic?.name} />
               {!isCollapsed && (
                 <div className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-semibold tracking-tight text-foreground">
@@ -189,16 +256,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
             >
               <div
                 aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg icon-primary text-xs font-semibold"
               >
                 {userInitial}
               </div>
               {!isCollapsed && (
                 <div className="flex min-w-0 flex-1 flex-col text-xs">
                   <span className="truncate font-medium text-foreground">
-                    {user?.email ?? 'Usuário'}
+                    {userDisplayName}
                   </span>
-                  <span className="text-muted-foreground">{roleLabel}</span>
+                  <span className="truncate text-muted-foreground">{userSubtitle}</span>
                 </div>
               )}
             </div>
@@ -208,7 +275,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 onClick={logout}
                 aria-label="Sair da conta"
                 title="Sair da conta"
-                className={`mt-1 flex h-10 w-full items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,transform] duration-150 ${easeOut} hover:bg-destructive/10 hover:text-destructive ${focusRing} active:scale-[0.97]`}
+                className={`mt-1 flex h-10 w-full items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,transform] duration-150 ${easeOut} hover:bg-accent hover:text-destructive ${focusRing} active:scale-[0.97]`}
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -216,7 +283,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Button
                 variant="ghost"
                 onClick={logout}
-                className="mt-1 h-10 w-full justify-start gap-2.5 rounded-lg px-2.5 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                className="mt-1 h-10 w-full justify-start gap-2.5 rounded-lg px-2.5 text-xs text-muted-foreground hover:bg-accent hover:text-destructive"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span>Sair da conta</span>
@@ -236,9 +303,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <div className="space-y-5">
                 <div className="flex items-center justify-between border-b border-border pb-4">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary font-bold text-primary-foreground">
-                      <PawPrint className="h-5 w-5" aria-hidden="true" />
-                    </div>
+                    <ClinicBrandMark logoUrl={clinicLogoUrl} clinicName={clinic?.name} />
                     <div className="min-w-0">
                       <p className="truncate font-semibold tracking-tight text-foreground">
                         VetOS AI
@@ -276,13 +341,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-3">
                   <div
                     aria-hidden="true"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-semibold text-primary"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg icon-primary font-semibold"
                   >
                     {userInitial}
                   </div>
                   <div className="min-w-0 overflow-hidden text-xs">
-                    <p className="truncate font-medium text-foreground">{user?.email}</p>
-                    <p className="text-muted-foreground">{roleLabel}</p>
+                    <p className="truncate font-medium text-foreground">{userDisplayName}</p>
+                    <p className="truncate text-muted-foreground">{userSubtitle}</p>
                   </div>
                 </div>
                 <Button
@@ -291,7 +356,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     setIsMobileMenuOpen(false)
                     logout()
                   }}
-                  className="h-10 w-full gap-2 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  className="h-10 w-full gap-2 border-destructive/40 text-destructive hover:bg-accent hover:text-destructive"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                   Sair da conta
@@ -337,7 +402,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </>
                 ) : (
                   <>
-                    <PawPrint className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {clinicLogoUrl ? (
+                      <img
+                        src={clinicLogoUrl}
+                        alt=""
+                        className="h-6 w-6 shrink-0 rounded-md object-cover"
+                      />
+                    ) : (
+                      <PawPrint className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
                     <span className="max-w-48 truncate font-medium text-foreground">
                       {clinic?.name ?? 'Clínica Operacional'}
                     </span>
@@ -354,19 +427,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Bell className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === 'dark' ? 'Alternar para modo claro' : 'Alternar para modo escuro'}
-                title={theme === 'dark' ? 'Alternar para modo claro' : 'Alternar para modo escuro'}
-                className={`flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-[border-color,background-color,color,transform] duration-150 ${easeOut} hover:border-primary/40 hover:bg-muted hover:text-foreground ${focusRing} active:scale-[0.97]`}
-              >
-                {theme === 'dark' ? (
-                  <Sun className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Moon className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
 
               <div
                 aria-hidden="true"
@@ -380,6 +440,31 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 md:p-8">{children}</main>
         </div>
       </div>
+    </div>
+  )
+}
+
+
+/** Logo da clínica na sidebar; sem logo, o ícone padrão do VetOS. */
+function ClinicBrandMark({
+  logoUrl,
+  clinicName,
+}: {
+  logoUrl: string | null
+  clinicName?: string
+}) {
+  if (logoUrl) {
+    return (
+      <img
+        src={logoUrl}
+        alt={clinicName ? `Logo de ${clinicName}` : 'Logo da clínica'}
+        className="h-10 w-10 shrink-0 rounded-lg object-cover"
+      />
+    )
+  }
+  return (
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary font-bold text-primary-foreground">
+      <PawPrint className="h-5 w-5" aria-hidden="true" />
     </div>
   )
 }

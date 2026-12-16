@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
-  PawPrint,
   User,
   Mail,
   Phone,
@@ -26,6 +25,8 @@ import {
   Lock,
   Printer,
   Sparkles,
+  Camera,
+  Loader2,
 } from 'lucide-react'
 import { api, type Pet, type VaccineRecord, type ClinicalAttachment } from '../lib/api'
 
@@ -41,6 +42,9 @@ import { Input } from '../components/ui/input'
 import { getSpeciesLabel, normalizeSpecies } from './Pets'
 import { AttachmentsTab } from '../components/pet-details/AttachmentsTab'
 import { AnamnesisCopilotModal } from '../components/clinical/AnamnesisCopilotModal'
+import { PetAvatar } from '../components/PetAvatar'
+import { invalidatePetPhotoCache } from '../lib/petPhoto'
+import { extractApiErrorMessage, petPhotoApi, validateImageFile } from '../api/settings'
 
 
 type TimelineItem = {
@@ -56,6 +60,12 @@ type TimelineItem = {
 export function PetDetails() {
   const { id } = useParams<{ id: string }>()
   const [pet, setPet] = useState<Pet | null>(null)
+
+  // Foto do animal (cabeçalho do prontuário)
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null)
+  const [photoProgress, setPhotoProgress] = useState<number | null>(null)
+  const [isRemovingPhoto, setIsRemovingPhoto] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -194,6 +204,66 @@ export function PetDetails() {
       await loadAttachments()
     } catch {
       setError('Falha ao remover anexo.')
+    }
+  }
+
+
+  async function handlePetPhotoSelected(file: File | undefined) {
+    if (!id || !file) return
+    const validationError = validateImageFile(file)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+    const previewUrl = URL.createObjectURL(file)
+    setPhotoPreviewUrl(previewUrl)
+    setPhotoProgress(0)
+    setError('')
+    try {
+      const result = (await petPhotoApi.upload(id, file, {
+        onProgress: setPhotoProgress,
+      })) as { photoKey?: string; hasPhoto?: boolean; pet?: Pet } | null
+      invalidatePetPhotoCache(id)
+      setPet((current) =>
+        current
+          ? {
+              ...current,
+              hasPhoto: true,
+              photoKey: result?.photoKey ?? result?.pet?.photoKey ?? current.photoKey,
+            }
+          : current,
+      )
+    } catch (uploadError) {
+      URL.revokeObjectURL(previewUrl)
+      setPhotoPreviewUrl(null)
+      setError(
+        extractApiErrorMessage(uploadError, 'Não foi possível enviar a foto do animal.'),
+      )
+    } finally {
+      setPhotoProgress(null)
+      if (photoInputRef.current) photoInputRef.current.value = ''
+    }
+  }
+
+  async function handleRemovePetPhoto() {
+    if (!id) return
+    if (!confirm('Remover a foto deste animal?')) return
+    setIsRemovingPhoto(true)
+    setError('')
+    try {
+      await petPhotoApi.remove(id)
+      invalidatePetPhotoCache(id)
+      if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl)
+      setPhotoPreviewUrl(null)
+      setPet((current) =>
+        current ? { ...current, hasPhoto: false, photoKey: null } : current,
+      )
+    } catch (removeError) {
+      setError(
+        extractApiErrorMessage(removeError, 'Não foi possível remover a foto do animal.'),
+      )
+    } finally {
+      setIsRemovingPhoto(false)
     }
   }
 
@@ -649,13 +719,13 @@ export function PetDetails() {
   function getStatusLabel(status?: string) {
     switch (status) {
       case 'SCHEDULED':
-        return { text: 'Agendada', class: 'bg-primary/10 text-primary border-primary/25' }
+        return { text: 'Agendada', class: 'badge-primary' }
       case 'COMPLETED':
-        return { text: 'Realizada', class: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-600/25' }
+        return { text: 'Realizada', class: 'badge-success' }
       case 'CANCELLED':
-        return { text: 'Cancelada', class: 'bg-destructive/10 text-destructive border-destructive/25' }
+        return { text: 'Cancelada', class: 'badge-danger' }
       default:
-        return { text: 'Pendente', class: 'bg-muted text-muted-foreground border-border' }
+        return { text: 'Pendente', class: 'badge-neutral' }
     }
   }
 
@@ -771,7 +841,7 @@ export function PetDetails() {
       </div>
 
       {error && (
-        <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+        <div role="alert" className="flex items-center gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
           <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
           <span>{error}</span>
         </div>
@@ -780,8 +850,67 @@ export function PetDetails() {
       {/* Cabeçalho do paciente */}
       <div className="rounded-lg border border-border bg-card">
         <div className="flex flex-col items-center gap-5 p-5 sm:p-6 md:flex-row md:items-start">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <PawPrint className="h-8 w-8" aria-hidden="true" />
+          <div className="flex shrink-0 flex-col items-center gap-2.5">
+            <PetAvatar
+              petId={pet.id}
+              name={pet.name}
+              photoKey={pet.photoKey}
+              hasPhoto={pet.hasPhoto}
+              srcOverride={photoPreviewUrl}
+              className="h-24 w-24 rounded-lg"
+              textClassName="text-3xl"
+            />
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={photoProgress !== null}
+                onClick={() => photoInputRef.current?.click()}
+              >
+                {photoProgress !== null ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {pet.hasPhoto || pet.photoKey || photoPreviewUrl ? 'Trocar foto' : 'Adicionar foto'}
+              </Button>
+              {(pet.hasPhoto || pet.photoKey || photoPreviewUrl) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
+                  disabled={isRemovingPhoto || photoProgress !== null}
+                  onClick={handleRemovePetPhoto}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isRemovingPhoto ? 'Removendo...' : 'Remover'}
+                </Button>
+              )}
+            </div>
+            {photoProgress !== null && (
+              <div className="w-24 space-y-1" role="status" aria-live="polite">
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full solid-primary transition-[width] duration-150 ease-out-strong"
+                    style={{ width: `${photoProgress}%` }}
+                  />
+                </div>
+                <p className="text-center text-xs text-muted-foreground tabular-nums">
+                  Enviando... {photoProgress}%
+                </p>
+              </div>
+            )}
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              aria-label={`Selecionar foto de ${pet.name}`}
+              onChange={(event) => handlePetPhotoSelected(event.target.files?.[0])}
+            />
           </div>
 
           {/* Dados do Paciente */}
@@ -789,7 +918,7 @@ export function PetDetails() {
             <div className="space-y-1">
               <h1 className="flex flex-col items-center justify-center gap-2 font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground md:flex-row md:justify-start md:gap-3">
                 {pet.name}
-                <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                <span className="inline-flex shrink-0 items-center justify-center rounded-full badge-primary px-2.5 py-0.5 text-xs font-medium">
                   {getSpeciesLabel(pet.species)}
                 </span>
               </h1>
@@ -959,8 +1088,8 @@ export function PetDetails() {
                                   {isPresc && (
                                     <span className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-medium ${
                                       item.status === 'SIGNED'
-                                        ? 'bg-emerald-500/10 border-emerald-600/25 text-emerald-700 dark:text-emerald-400'
-                                        : 'bg-amber-500/10 border-amber-600/25 text-amber-700 dark:text-amber-400'
+                                        ? 'badge-success'
+                                        : 'badge-warning'
                                     }`}>
                                       {item.status === 'SIGNED' ? (
                                         <span className="flex items-center gap-0.5">
@@ -973,9 +1102,9 @@ export function PetDetails() {
                                     <span className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-medium ${
                                       item.status === 'SIGNED'
                                         ? item.original.tutorSigned
-                                          ? 'bg-emerald-500/10 border-emerald-600/25 text-emerald-700 dark:text-emerald-400'
-                                          : 'bg-primary/10 border-primary/25 text-primary'
-                                        : 'bg-amber-500/10 border-amber-600/25 text-amber-700 dark:text-amber-400'
+                                          ? 'badge-success'
+                                          : 'badge-primary'
+                                        : 'badge-warning'
                                     }`}>
                                       {item.status === 'SIGNED' ? (
                                         item.original.tutorSigned ? (
@@ -1009,7 +1138,7 @@ export function PetDetails() {
                                         handleDeleteRecord(item.id)
                                       }
                                     }}
-                                    aria-label="Excluir rascunho" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/item:opacity-100"
+                                    aria-label="Excluir rascunho" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/item:opacity-100"
                                     title="Excluir Rascunho"
                                   >
                                     <Trash2 className="h-4 w-4" />
@@ -1171,7 +1300,7 @@ export function PetDetails() {
                   onClick={() => setIsAllergyModalOpen(true)}
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9 rounded-lg text-primary hover:bg-primary/10"
+                  className="h-9 w-9 rounded-lg text-primary hover:bg-accent"
                   title="Adicionar Alergia" aria-label="Adicionar Alergia"
                 >
                   <Plus className="h-5 w-5" aria-hidden="true" />
@@ -1188,14 +1317,14 @@ export function PetDetails() {
                   {pet.allergies.map((allergy) => (
                     <div
                       key={allergy.id}
-                      className="group/allergy flex items-center justify-between gap-3 rounded-lg border border-destructive/25 bg-destructive/5 px-3.5 py-1.5 transition-[background-color,border-color] duration-150 ease-out-strong hover:bg-destructive/10"
+                      className="group/allergy flex items-center justify-between gap-3 rounded-lg border alert-danger px-3.5 py-1.5"
                     >
-                      <span className="truncate text-sm font-semibold text-destructive">
+                      <span className="badge-danger truncate rounded-full px-2.5 py-0.5 text-sm font-semibold">
                         {allergy.name}
                       </span>
                       <button
                         onClick={() => handleDeleteAllergy(allergy.id)}
-                        aria-label="Remover alergia" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-destructive opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-destructive/15 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/allergy:opacity-100"
+                        aria-label="Remover alergia" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-destructive opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/allergy:opacity-100"
                         title="Remover Alergia"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1220,7 +1349,7 @@ export function PetDetails() {
                     onClick={handleExportCertificate}
                     variant="ghost"
                     size="icon"
-                    className="h-9 w-9 rounded-lg text-primary hover:bg-primary/10"
+                    className="h-9 w-9 rounded-lg text-primary hover:bg-accent"
                     title="Exportar Certificado" aria-label="Exportar Certificado"
                     disabled={isExporting}
                   >
@@ -1233,7 +1362,7 @@ export function PetDetails() {
                     }}
                     variant="ghost"
                     size="icon"
-                    className="h-9 w-9 rounded-lg text-primary hover:bg-primary/10"
+                    className="h-9 w-9 rounded-lg text-primary hover:bg-accent"
                     title="Aplicar Protocolo" aria-label="Aplicar Protocolo"
                   >
                     <ClipboardList className="h-5 w-5" aria-hidden="true" />
@@ -1242,7 +1371,7 @@ export function PetDetails() {
                     onClick={() => setIsVaccineModalOpen(true)}
                     variant="ghost"
                     size="icon"
-                    className="h-9 w-9 rounded-lg text-primary hover:bg-primary/10"
+                    className="h-9 w-9 rounded-lg text-primary hover:bg-accent"
                     title="Adicionar Vacina" aria-label="Adicionar Vacina"
                   >
                     <Plus className="h-5 w-5" aria-hidden="true" />
@@ -1269,7 +1398,7 @@ export function PetDetails() {
                     {/* Vacinas Agendadas */}
                     {scheduled.length > 0 && (
                       <div className="space-y-3">
-                        <h4 className="flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-400">
+                        <h4 className="flex items-center gap-1.5 text-sm font-semibold text-amber-700">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
                           Próximas doses agendadas
                         </h4>
@@ -1282,7 +1411,7 @@ export function PetDetails() {
                                 key={vac.id}
                                 className={`group/vaccine flex flex-col justify-between space-y-1.5 rounded-lg px-3.5 py-2.5 transition-[background-color,border-color] duration-150 ease-out-strong ${
                                   isAvailable
-                                    ? 'border border-amber-600/25 bg-amber-500/5 hover:border-amber-600/40'
+                                    ? 'border alert-warning'
                                     : 'border border-border bg-muted/40'
                                 }`}
                               >
@@ -1294,7 +1423,7 @@ export function PetDetails() {
                                       onClick={() => isAvailable && openApplyDoseModal(vac.id, vac.name)}
                                       aria-label="Registrar aplicação" className={`flex h-9 w-9 items-center justify-center rounded-lg transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] ${
                                         isAvailable
-                                          ? 'cursor-pointer text-primary hover:bg-primary/10'
+                                          ? 'cursor-pointer text-primary hover:bg-accent'
                                           : 'cursor-not-allowed text-muted-foreground/40'
                                       }`}
                                       title={isAvailable ? "Registrar Aplicação" : "Esta dose não pode ser aplicada ainda. Existem etapas anteriores pendentes."}
@@ -1303,7 +1432,7 @@ export function PetDetails() {
                                     </button>
                                     <button
                                       onClick={() => handleDeleteVaccine(vac.id)}
-                                      aria-label="Remover registro de vacina" className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]"
+                                      aria-label="Remover registro de vacina" className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]"
                                       title="Remover Agendamento"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
@@ -1312,13 +1441,13 @@ export function PetDetails() {
                                 </div>
                                 
                                 <div className="flex flex-col space-y-1 text-xs text-muted-foreground tabular-nums">
-                                  <span>Previsão: <strong className="font-semibold text-amber-700 dark:text-amber-400">{formatDisplayDate(vac.date, false)}</strong></span>
+                                  <span>Previsão: <strong className="font-semibold text-amber-700">{formatDisplayDate(vac.date, false)}</strong></span>
                                   {isAvailable ? (
-                                    <span className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+                                    <span className="flex items-center gap-1.5 font-medium text-emerald-700">
                                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" /> Disponível para aplicação
                                     </span>
                                   ) : (
-                                    <span className="flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
+                                    <span className="flex items-center gap-1.5 font-medium text-amber-700">
                                       <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Aguardando etapas anteriores
                                     </span>
                                   )}
@@ -1333,7 +1462,7 @@ export function PetDetails() {
                     {/* Vacinas Aplicadas */}
                     {applied.length > 0 && (
                       <div className="space-y-3">
-                        <h4 className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                        <h4 className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                           Histórico de aplicações
                         </h4>
@@ -1347,7 +1476,7 @@ export function PetDetails() {
                                 <span className="truncate text-sm font-semibold text-foreground">{vac.name}</span>
                                 <button
                                   onClick={() => handleDeleteVaccine(vac.id)}
-                                  aria-label="Remover registro de vacina" className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/vaccine:opacity-100"
+                                  aria-label="Remover registro de vacina" className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/vaccine:opacity-100"
                                   title="Remover Registro"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -1385,7 +1514,7 @@ export function PetDetails() {
                   onClick={() => setIsWeightModalOpen(true)}
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9 rounded-lg text-primary hover:bg-primary/10"
+                  className="h-9 w-9 rounded-lg text-primary hover:bg-accent"
                   title="Adicionar Peso" aria-label="Adicionar Peso"
                 >
                   <Plus className="h-5 w-5" aria-hidden="true" />
@@ -1415,7 +1544,7 @@ export function PetDetails() {
                         </span>
                         <button
                           onClick={() => handleDeleteWeight(w.id)}
-                          aria-label="Remover medição de peso" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/weight:opacity-100"
+                          aria-label="Remover medição de peso" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/weight:opacity-100"
                           title="Remover Medição"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1515,7 +1644,7 @@ export function PetDetails() {
                 <button
                   type="button"
                   onClick={() => setIsCopilotOpen(true)}
-                  className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]"
+                  className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   Copilot de anamnese (IA)
@@ -1564,7 +1693,7 @@ export function PetDetails() {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center justify-between rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm">
+                <div className="flex items-center justify-between rounded-lg border alert-primary p-3 text-sm">
                   <div className="flex items-center gap-2 text-foreground font-medium truncate">
                     {selectedFileForRecord.type.startsWith('image/') ? (
                       <ImageIcon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -1580,7 +1709,7 @@ export function PetDetails() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    aria-label="Remover arquivo selecionado" className="h-9 w-9 rounded-lg p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    aria-label="Remover arquivo selecionado" className="h-9 w-9 rounded-lg p-0 text-muted-foreground hover:bg-accent hover:text-destructive"
                     onClick={() => setSelectedFileForRecord(null)}
                   >
                     <X className="h-4 w-4" />
@@ -1710,7 +1839,7 @@ export function PetDetails() {
             <label className="block space-y-2">
               <span className="block text-sm font-medium text-foreground">Escolher Protocolo</span>
               {protocols.length === 0 ? (
-                <div className="rounded-lg border border-amber-600/30 bg-amber-500/10 px-3 py-2.5 text-sm font-medium text-amber-800 dark:text-amber-300">
+                <div className="rounded-lg border alert-warning px-3 py-2.5 text-sm font-medium">
                   Nenhum protocolo compatível com a espécie "{pet.species}" encontrado. Configure novos protocolos nas Configurações da Clínica.
                 </div>
               ) : (

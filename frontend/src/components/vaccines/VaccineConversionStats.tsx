@@ -168,10 +168,10 @@ export function VaccineConversionStats({ onRefreshTrigger }: VaccineConversionSt
           </div>
 
           {/* Atrasos Críticos */}
-          <div className={`space-y-1.5 p-5 ${stats.criticalOverdueCount > 0 ? 'bg-rose-500/5' : 'bg-card'}`}>
+          <div className={`space-y-1.5 p-5 ${stats.criticalOverdueCount > 0 ? 'alert-danger' : 'bg-card'}`}>
             <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <ShieldAlert
-                className={`h-4 w-4 shrink-0 ${stats.criticalOverdueCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground'}`}
+                className={`h-4 w-4 shrink-0 ${stats.criticalOverdueCount > 0 ? 'text-rose-600' : 'text-muted-foreground'}`}
                 aria-hidden="true"
               />
               Atraso Crítico (&gt;15 dias)
@@ -179,7 +179,7 @@ export function VaccineConversionStats({ onRefreshTrigger }: VaccineConversionSt
             <p
               className={`text-2xl font-semibold tracking-tight tabular-nums ${
                 stats.criticalOverdueCount > 0
-                  ? 'text-rose-600 dark:text-rose-400'
+                  ? 'text-rose-600'
                   : 'text-foreground'
               }`}
             >

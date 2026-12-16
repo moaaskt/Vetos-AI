@@ -8,8 +8,10 @@ import { Button } from '../components/ui/button'
 import { Skeleton } from '../components/ui/skeleton'
 import { EmptyState } from '../components/EmptyState'
 import { Input as BaseInput } from '../components/ui/input'
+import { formatDateWithPreferences, useDisplayPreferences } from '../lib/datePreferences'
 
 export function Clients() {
+  const displayPreferences = useDisplayPreferences()
   const [clients, setClients] = useState<Client[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
@@ -84,7 +86,7 @@ export function Clients() {
       />
 
       {error && (
-        <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+        <div role="alert" className="flex items-center gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
           <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
           <span>{error}</span>
         </div>
@@ -150,7 +152,7 @@ export function Clients() {
                   <tr key={client.id} className="transition-[background-color] duration-150 ease-out-strong hover:bg-accent/40">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                        <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full icon-primary text-xs font-semibold">
                           {client.name.charAt(0).toUpperCase()}
                         </div>
                         <span className="font-semibold text-foreground">
@@ -182,7 +184,7 @@ export function Clients() {
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>
-                          {client.createdAt ? new Date(client.createdAt).toLocaleDateString([], { dateStyle: 'medium' }) : 'Desconhecida'}
+                          {client.createdAt ? formatDateWithPreferences(client.createdAt, displayPreferences) : 'Desconhecida'}
                         </span>
                       </div>
                     </td>
@@ -340,7 +342,7 @@ function ClientModal({ clientToEdit, existingClients, onClose, onCreated }: Clie
     const cleanCpf = cpf.replace(/\D/g, '')
     if (cleanCpf === '') return null
     if (cleanCpf.length < 11) {
-      return <span className="text-xs font-medium text-amber-700 dark:text-amber-300">CPF incompleto</span>
+      return <span className="text-xs font-medium text-amber-700">CPF incompleto</span>
     }
     if (!isCpfValid) {
       return <span className="text-xs text-destructive font-medium">CPF inválido</span>
@@ -349,7 +351,7 @@ function ClientModal({ clientToEdit, existingClients, onClose, onCreated }: Clie
       return <span className="text-xs text-destructive font-medium">CPF já em uso nesta clínica</span>
     }
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
         CPF válido
       </span>
@@ -545,7 +547,7 @@ function ClientModal({ clientToEdit, existingClients, onClose, onCreated }: Clie
         )}
 
         {error && (
-          <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+          <div role="alert" className="flex items-center gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
             <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
             <span>{error}</span>
           </div>

@@ -30,7 +30,7 @@ export function AppointmentWeekView({
 
         return (
           <div key={day.toISOString()} className="flex min-h-40 flex-col xl:min-h-56">
-            <header className={`border-b border-border px-4 py-3 ${isToday ? 'bg-primary/10' : ''}`}>
+            <header className={`border-b border-border px-4 py-3 ${isToday ? 'shadow-[inset_0_-3px_0_var(--status-primary)]' : ''}`}>
               <p className="flex items-center gap-2 text-sm font-semibold capitalize text-foreground">
                 {formatCompactDate(day)}
                 {isToday && (

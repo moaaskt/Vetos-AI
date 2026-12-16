@@ -15,6 +15,11 @@ import { api, type DashboardStats, type DashboardActivity } from '../lib/api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card'
 import { Skeleton } from '../components/ui/skeleton'
 import { Button } from '../components/ui/button'
+import {
+  formatDateWithPreferences,
+  getCachedDisplayPreferences,
+  useDisplayPreferences,
+} from '../lib/datePreferences'
 
 type StatsError = {
   kind: 'session' | 'server' | 'network'
@@ -60,18 +65,20 @@ function formatActivityTime(dateString: string): string {
   if (diffDays === 1) return 'Ontem'
   if (diffDays < 7) return `Há ${diffDays} dias`
 
-  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+  return formatDateWithPreferences(date, getCachedDisplayPreferences())
 }
 
 function getActivityDotClass(type: DashboardActivity['type'], isFirst: boolean): string {
   if (type === 'allergy') return 'bg-destructive'
-  if (type === 'vaccine') return 'bg-amber-600 dark:bg-amber-400'
+  if (type === 'vaccine') return 'bg-amber-600'
   if (isFirst) return 'bg-primary'
-  return 'bg-muted-foreground/50'
+  return 'bg-muted-foreground'
 }
 
 export function Dashboard() {
   const { clinic } = useAuth()
+  // Re-renderiza as datas quando a preferência (fuso/formato) muda.
+  useDisplayPreferences()
   const navigate = useNavigate()
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -207,7 +214,7 @@ export function Dashboard() {
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground"
+          className="flex flex-wrap items-center gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground"
         >
           <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
           <span className="min-w-0 flex-1">{error.message}</span>

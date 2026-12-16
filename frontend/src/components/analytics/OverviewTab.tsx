@@ -69,7 +69,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
     {
       label: 'Agendadas (Scheduled)',
       value: data.appointmentsByStatus.SCHEDULED,
-      barClass: 'bg-muted-foreground/60',
+      barClass: 'bg-slate-500',
     },
     {
       label: 'Concluídas (Completed)',
@@ -88,7 +88,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
       label: 'Correio Eletrônico (Email)',
       value: data.notificationsLast7Days.byChannel.EMAIL,
       icon: Mail,
-      barClass: 'bg-muted-foreground/60',
+      barClass: 'bg-slate-500',
     },
     {
       label: 'WhatsApp',
@@ -109,7 +109,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                 <metric.icon
-                  className={`h-4 w-4 shrink-0 ${metric.attention ? 'text-amber-600 dark:text-amber-400' : ''}`}
+                  className={`h-4 w-4 shrink-0 ${metric.attention ? 'text-amber-600' : ''}`}
                   aria-hidden="true"
                 />
                 {metric.label}
@@ -117,12 +117,12 @@ export function OverviewTab({ data }: OverviewTabProps) {
               <span
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
                   metric.attention
-                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
-                    : 'bg-secondary text-muted-foreground'
+                    ? 'badge-warning'
+                    : 'badge-neutral'
                 }`}
               >
                 {metric.attention && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-600 dark:bg-amber-400" aria-hidden="true" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
                 )}
                 {metric.badge}
               </span>

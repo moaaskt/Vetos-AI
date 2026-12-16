@@ -19,8 +19,8 @@ export function AppointmentSummaryBar({ appointments, visibleCount }: Appointmen
     >
       <Metric icon={CalendarDays} label="Visíveis" value={visibleCount} iconClassName="text-muted-foreground" />
       <Metric icon={Clock} label="Agendadas" value={scheduled} iconClassName="text-primary" />
-      <Metric icon={CheckCircle2} label="Concluídas" value={completed} iconClassName="text-emerald-600 dark:text-emerald-400" />
-      <Metric icon={XCircle} label="Canceladas" value={cancelled} iconClassName="text-rose-600 dark:text-rose-400" />
+      <Metric icon={CheckCircle2} label="Concluídas" value={completed} iconClassName="text-emerald-600" />
+      <Metric icon={XCircle} label="Canceladas" value={cancelled} iconClassName="text-rose-600" />
     </section>
   )
 }

@@ -19,7 +19,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-8 text-center animate-in fade-in-0 duration-200">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full icon-primary">
         {React.isValidElement(Icon) ? (
           Icon
         ) : (

@@ -8,7 +8,9 @@ export const SESSION_EXPIRED_EVENT = 'vetos:session-expired'
 export type JwtPayload = {
   sub?: string
   email?: string
+  name?: string
   role?: string
+  mustChangePassword?: boolean
   clinicId?: string
   isImpersonating?: boolean
   exp?: number

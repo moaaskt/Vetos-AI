@@ -47,7 +47,7 @@ export function PrintProntuario({ pet }: PrintProntuarioProps) {
           ) : (
             <div className="flex flex-wrap gap-2 pt-1">
               {pet.allergies.map((a) => (
-                <span key={a.id} className="bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-md text-xs font-bold">
+                <span key={a.id} className="badge-danger border px-2.5 py-1 rounded-md text-xs font-bold">
                   {a.name}
                 </span>
               ))}
@@ -83,7 +83,7 @@ export function PrintProntuario({ pet }: PrintProntuarioProps) {
           ) : (
             <table className="w-full border-collapse text-left text-[11px] font-semibold text-slate-700">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 uppercase border-b border-slate-200 text-[10px] font-bold">
+                <tr className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200 text-[10px] font-bold">
                   <th className="p-2">Vacina</th>
                   <th className="p-2">Data de Aplicação</th>
                   <th className="p-2">Próxima Dose</th>

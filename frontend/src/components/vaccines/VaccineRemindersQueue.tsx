@@ -128,35 +128,35 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
     switch (window) {
       case 'OVERDUE':
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold leading-none text-rose-700 dark:text-rose-300">
+          <span className="inline-flex items-center gap-1.5 rounded-full border badge-danger px-2.5 py-1 text-xs font-semibold leading-none">
             <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
             Atrasada ({Math.abs(daysUntilDue)}d)
           </span>
         );
       case 'D0':
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold leading-none text-amber-700 dark:text-amber-300">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border badge-warning px-2.5 py-1 text-xs font-semibold leading-none">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
             Vence Hoje
           </span>
         );
       case 'D-1':
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-semibold leading-none text-primary">
+          <span className="inline-flex items-center gap-1.5 rounded-full border badge-primary px-2.5 py-1 text-xs font-semibold leading-none">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             Vence Amanhã
           </span>
         );
       case 'D-7':
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 text-xs font-medium leading-none text-secondary-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-full border badge-neutral px-2.5 py-1 text-xs font-medium leading-none">
             <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
             Em {daysUntilDue} dias
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 text-xs font-medium leading-none text-secondary-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-full border badge-neutral px-2.5 py-1 text-xs font-medium leading-none">
             {daysUntilDue > 0 ? `Em ${daysUntilDue} dias` : 'Agendada'}
           </span>
         );
@@ -266,7 +266,7 @@ className="h-9 px-3 text-xs"
           <p className="text-sm text-muted-foreground">Carregando fila de vacinas e lembretes...</p>
         </div>
       ) : error ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
           <span>{error}</span>
           <Button size="sm" variant="outline" className="h-9" onClick={loadReminders}>
             Tentar Novamente
@@ -306,7 +306,7 @@ className="h-9 px-3 text-xs"
                     {/* Pet */}
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-2.5">
-                        <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full icon-primary">
                           <PawPrint className="h-4 w-4" />
                         </div>
                         <div>
@@ -388,11 +388,11 @@ className="h-9 px-3 text-xs"
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1 text-xs">
                             {reminder.lastNotification.status === 'SENT' ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                             ) : reminder.lastNotification.status === 'FAILED' ? (
-                              <XCircle className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+                              <XCircle className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
                             ) : (
-                              <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                              <Clock className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
                             )}
                             <span className="text-xs font-medium text-foreground">
                               {reminder.lastNotification.channel === 'WHATSAPP'
@@ -486,7 +486,7 @@ className="h-9 px-3 text-xs"
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-[background-color,border-color] duration-150 ease-out-strong has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/60 ${
                   sendViaWhatsapp
-                    ? 'border-primary/50 bg-primary/5'
+                    ? 'surface-selected'
                     : 'border-border bg-background hover:border-primary/30'
                 } ${!selectedReminder.pet.client.phone ? 'cursor-not-allowed opacity-50' : ''}`}
               >
@@ -514,7 +514,7 @@ className="h-9 px-3 text-xs"
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-[background-color,border-color] duration-150 ease-out-strong has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/60 ${
                   sendViaEmail
-                    ? 'border-primary/50 bg-primary/5'
+                    ? 'surface-selected'
                     : 'border-border bg-background hover:border-primary/30'
                 } ${!selectedReminder.pet.client.email ? 'cursor-not-allowed opacity-50' : ''}`}
               >
@@ -545,12 +545,12 @@ className="h-9 px-3 text-xs"
                 role={feedbackMessage.type === 'error' ? 'alert' : 'status'}
                 className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm font-medium text-foreground ${
                   feedbackMessage.type === 'success'
-                    ? 'border-emerald-500/30 bg-emerald-500/10'
-                    : 'border-destructive/40 bg-destructive/10'
+                    ? 'alert-success'
+                    : 'alert-danger'
                 }`}
               >
                 {feedbackMessage.type === 'success' ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                 ) : (
                   <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
                 )}

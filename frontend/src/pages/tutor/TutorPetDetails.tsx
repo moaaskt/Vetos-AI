@@ -78,7 +78,7 @@ function ErrorState({ message }: { message: string }) {
     <TutorLayout>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-card px-6 py-16 text-center" role="alert">
-          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full icon-danger">
             <AlertCircle className="h-6 w-6" aria-hidden="true" />
           </div>
           <h3 className="mb-1.5 font-heading text-lg font-semibold tracking-[-0.02em] text-foreground">{message}</h3>
