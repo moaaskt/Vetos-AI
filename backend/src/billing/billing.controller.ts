@@ -7,6 +7,7 @@ import {
   Headers,
   UsePipes,
   ValidationPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import { BillingService } from './billing.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -27,6 +28,11 @@ export class BillingController {
   @UseGuards(JwtAuthGuard)
   @Get('subscription')
   getSubscription(@CurrentUser() user: any) {
+    if (!user.clinicId) {
+      throw new ForbiddenException(
+        'Sua sessão não está vinculada a uma clínica. Acesse a clínica pelo painel do super admin para ver a assinatura.',
+      );
+    }
     return this.billingService.getClinicUsage(user.clinicId);
   }
 
@@ -38,11 +44,20 @@ export class BillingController {
 
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPERADMIN)
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
   @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
   @Post('change-plan')
   changePlan(@CurrentUser() user: any, @Body() body: ChangePlanDto) {
-    return this.billingService.changePlan(user.clinicId, body.planId, user.role);
+    if (!user.clinicId) {
+      throw new ForbiddenException(
+        'Sua sessão não está vinculada a uma clínica. Acesse a clínica pelo painel do super admin para trocar o plano.',
+      );
+    }
+    return this.billingService.changePlan(
+      user.clinicId,
+      body.planId,
+      user.role,
+    );
   }
 
   @UseGuards(BillingWebhookGuard)

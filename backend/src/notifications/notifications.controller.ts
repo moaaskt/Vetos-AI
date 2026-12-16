@@ -11,7 +11,12 @@ import {
   UseGuards,
   NotFoundException,
   BadRequestException,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
+import { Role } from '@prisma/client';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -22,7 +27,9 @@ import { EncryptionService } from '../encryption/encryption.service';
 import { UpdateNotificationConfigDto } from './dto/update-config.dto';
 import { UpdateNotificationTemplateDto } from './dto/update-template.dto';
 
-@UseGuards(JwtAuthGuard)
+// Leitura: qualquer papel da clínica. Escrita/testes/reenvio: só ADMIN
+// (ou SUPERADMIN impersonando) — são credenciais e disparos da clínica.
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('notifications')
 export class NotificationsController {
   constructor(
@@ -33,6 +40,7 @@ export class NotificationsController {
     private readonly metaCloudApiProvider: MetaCloudApiProvider,
   ) {}
 
+  @Roles(Role.ADMIN, Role.STAFF, Role.SUPERADMIN)
   @Get('config')
   async getConfig(@CurrentUser() user: any) {
     if (!user.clinicId) {
@@ -54,16 +62,30 @@ export class NotificationsController {
       });
     }
 
-    // Retorna a config sem a senha e sem o token da Meta, por segurança
-    const { smtpPasswordEncrypted, metaAccessTokenEncrypted, ...rest } = config;
+    // Retorna a config sem segredos (senha SMTP, token Meta, chave Groq)
+    const {
+      smtpPasswordEncrypted,
+      metaAccessTokenEncrypted,
+      groqApiKeyEncrypted,
+      ...rest
+    } = config;
     return {
       ...rest,
       hasSmtpPassword: !!smtpPasswordEncrypted,
       hasMetaAccessToken: !!metaAccessTokenEncrypted,
+      hasGroqApiKey: !!groqApiKeyEncrypted,
       usesSystemDefaultWhatsApp: !config.metaPhoneNumberId,
     };
   }
 
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
   @Patch('config')
   async updateConfig(
     @CurrentUser() user: any,
@@ -84,7 +106,9 @@ export class NotificationsController {
       smtpPasswordEncrypted = this.encryptionService.encrypt(dto.smtpPassword);
     }
     if (dto.metaAccessToken) {
-      metaAccessTokenEncrypted = this.encryptionService.encrypt(dto.metaAccessToken);
+      metaAccessTokenEncrypted = this.encryptionService.encrypt(
+        dto.metaAccessToken,
+      );
     }
 
     const data: any = {
@@ -95,7 +119,10 @@ export class NotificationsController {
       smtpFromName: dto.smtpFromName,
       smtpFromEmail: dto.smtpFromEmail,
       whatsappEnabled: dto.whatsappEnabled,
-      whatsappProvider: dto.whatsappProvider || currentConfig?.whatsappProvider || 'META_CLOUD_API',
+      whatsappProvider:
+        dto.whatsappProvider ||
+        currentConfig?.whatsappProvider ||
+        'META_CLOUD_API',
       metaPhoneNumberId: dto.metaPhoneNumberId,
       metaWabaId: dto.metaWabaId,
     };
@@ -116,15 +143,22 @@ export class NotificationsController {
       },
     });
 
-    const { smtpPasswordEncrypted: _, metaAccessTokenEncrypted: __, ...rest } = updated;
+    const {
+      smtpPasswordEncrypted: _,
+      metaAccessTokenEncrypted: __,
+      groqApiKeyEncrypted: ___,
+      ...rest
+    } = updated;
     return {
       ...rest,
       hasSmtpPassword: !!updated.smtpPasswordEncrypted,
       hasMetaAccessToken: !!updated.metaAccessTokenEncrypted,
+      hasGroqApiKey: !!updated.groqApiKeyEncrypted,
       usesSystemDefaultWhatsApp: !updated.metaPhoneNumberId,
     };
   }
 
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Post('config/test-smtp')
   async testSmtpConnection(@CurrentUser() user: any) {
     if (!user.clinicId) {
@@ -141,11 +175,9 @@ export class NotificationsController {
     }
   }
 
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Post('config/send-test-email')
-  async sendTestEmail(
-    @CurrentUser() user: any,
-    @Body('to') to: string,
-  ) {
+  async sendTestEmail(@CurrentUser() user: any, @Body('to') to: string) {
     if (!user.clinicId) {
       throw new BadRequestException('Clinic ID is required');
     }
@@ -188,6 +220,7 @@ export class NotificationsController {
     }
   }
 
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Post('config/test-whatsapp')
   async testWhatsappConnection(
     @CurrentUser() user: any,
@@ -202,7 +235,9 @@ export class NotificationsController {
       let token = body?.accessToken;
 
       if (!phoneId || !token) {
-        const creds = await this.metaCloudApiProvider.getCredentials(user.clinicId);
+        const creds = await this.metaCloudApiProvider.getCredentials(
+          user.clinicId,
+        );
         phoneId = creds.phoneNumberId;
         token = creds.accessToken;
       }
@@ -211,16 +246,15 @@ export class NotificationsController {
     } catch (error: any) {
       return {
         success: false,
-        message: error.message || 'Falha ao testar conexão com a Meta Cloud API',
+        message:
+          error.message || 'Falha ao testar conexão com a Meta Cloud API',
       };
     }
   }
 
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Post('config/send-test-whatsapp')
-  async sendTestWhatsapp(
-    @CurrentUser() user: any,
-    @Body('to') to: string,
-  ) {
+  async sendTestWhatsapp(@CurrentUser() user: any, @Body('to') to: string) {
     if (!user.clinicId) {
       throw new BadRequestException('Clinic ID is required');
     }
@@ -230,7 +264,8 @@ export class NotificationsController {
     }
 
     try {
-      const body = 'Este é um WhatsApp de teste da integração oficial do VetOS AI via Meta Cloud API.';
+      const body =
+        'Este é um WhatsApp de teste da integração oficial do VetOS AI via Meta Cloud API.';
       const result = await this.metaCloudApiProvider.send({
         clinicId: user.clinicId,
         to,
@@ -264,6 +299,7 @@ export class NotificationsController {
     }
   }
 
+  @Roles(Role.ADMIN, Role.STAFF, Role.SUPERADMIN)
   @Get('templates')
   async getTemplates(@CurrentUser() user: any) {
     if (!user.clinicId) {
@@ -278,6 +314,14 @@ export class NotificationsController {
     });
   }
 
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
   @Put('templates')
   async updateTemplate(
     @CurrentUser() user: any,
@@ -315,6 +359,7 @@ export class NotificationsController {
     });
   }
 
+  @Roles(Role.ADMIN, Role.STAFF, Role.SUPERADMIN)
   @Get('logs')
   async getLogs(
     @CurrentUser() user: any,
@@ -334,9 +379,17 @@ export class NotificationsController {
     };
 
     if (status) {
+      if (!['PENDING', 'SENT', 'FAILED'].includes(status)) {
+        throw new BadRequestException(
+          'Status inválido. Use PENDING, SENT ou FAILED.',
+        );
+      }
       where.status = status;
     }
     if (channel) {
+      if (!['EMAIL', 'WHATSAPP'].includes(channel)) {
+        throw new BadRequestException('Canal inválido. Use EMAIL ou WHATSAPP.');
+      }
       where.channel = channel;
     }
     if (event) {
@@ -349,8 +402,13 @@ export class NotificationsController {
       };
     }
 
-    const skip = (Number(page) - 1) * Number(limit);
-    const take = Number(limit);
+    const safePage = Math.max(1, Math.floor(Number(page)) || 1);
+    const safeLimit = Math.min(
+      100,
+      Math.max(1, Math.floor(Number(limit)) || 10),
+    );
+    const skip = (safePage - 1) * safeLimit;
+    const take = safeLimit;
 
     const [items, total] = await Promise.all([
       this.prisma.notificationLog.findMany({
@@ -377,12 +435,13 @@ export class NotificationsController {
     return {
       items,
       total,
-      page: Number(page),
-      limit: Number(limit),
-      totalPages: Math.ceil(total / Number(limit)),
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.ceil(total / safeLimit),
     };
   }
 
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Post('logs/:id/retry')
   async retryNotification(@CurrentUser() user: any, @Param('id') id: string) {
     if (!user.clinicId) {

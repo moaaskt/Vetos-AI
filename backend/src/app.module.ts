@@ -30,8 +30,8 @@ import { TenantModule } from './tenant/tenant.module';
 import { BillingModule } from './billing/billing.module';
 import { RedisModule } from './redis/redis.module';
 import { AiModule } from './ai/ai.module';
+import { SettingsModule } from './settings/settings.module';
 @Module({
-
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
@@ -75,6 +75,7 @@ import { AiModule } from './ai/ai.module';
     TenantModule,
     BillingModule,
     AiModule,
+    SettingsModule,
   ],
   controllers: [AppController],
 

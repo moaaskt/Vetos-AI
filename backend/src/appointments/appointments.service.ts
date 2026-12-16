@@ -30,22 +30,24 @@ export class AppointmentsService {
 
     await this.appointmentAutomationService.onAppointmentCreated(appointment);
 
-    return appointment;
+    return withPetHasPhoto(appointment);
   }
 
-  findAll(clinicId: string) {
-    return this.prisma.appointment.findMany({
+  async findAll(clinicId: string) {
+    const appointments = await this.prisma.appointment.findMany({
       where: { clinicId },
       include: appointmentInclude,
       orderBy: { date: 'asc' },
     });
+    return appointments.map((appointment) => withPetHasPhoto(appointment));
   }
 
-  findOne(clinicId: string, id: string) {
-    return this.prisma.appointment.findFirst({
+  async findOne(clinicId: string, id: string) {
+    const appointment = await this.prisma.appointment.findFirst({
       where: { id, clinicId },
       include: appointmentInclude,
     });
+    return appointment ? withPetHasPhoto(appointment) : appointment;
   }
 
   async update(clinicId: string, id: string, data: UpdateAppointmentDto) {
@@ -103,3 +105,14 @@ export class AppointmentsService {
 }
 
 const appointmentInclude = appointmentAutomationInclude;
+
+/** Expõe hasPhoto no pet aninhado (photoKey já vem do include). */
+function withPetHasPhoto<
+  T extends { pet?: { photoKey?: string | null } | null },
+>(appointment: T): T {
+  if (!appointment.pet) return appointment;
+  return {
+    ...appointment,
+    pet: { ...appointment.pet, hasPhoto: Boolean(appointment.pet.photoKey) },
+  };
+}

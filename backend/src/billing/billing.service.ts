@@ -104,28 +104,29 @@ export class BillingService {
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0, 0),
     );
 
-    const [usedSeats, usedNotifications, storageAggregate] =
-      await Promise.all([
-        this.prisma.user.count({ where: { clinicId } }),
-        this.prisma.notificationLog.count({
-          where: {
-            clinicId,
-            status: 'SENT',
-            createdAt: { gte: startOfMonth },
-          },
-        }),
-        this.prisma.clinicalAttachment.aggregate({
-          where: { clinicId },
-          _sum: { fileSize: true },
-        }),
-      ]);
+    const [usedSeats, usedNotifications, storageAggregate] = await Promise.all([
+      this.prisma.user.count({ where: { clinicId, isActive: true } }),
+      this.prisma.notificationLog.count({
+        where: {
+          clinicId,
+          status: 'SENT',
+          createdAt: { gte: startOfMonth },
+        },
+      }),
+      this.prisma.clinicalAttachment.aggregate({
+        where: { clinicId },
+        _sum: { fileSize: true },
+      }),
+    ]);
 
     const totalStorageBytes = Number(storageAggregate._sum?.fileSize ?? 0n);
     const usedStorageMB =
       Math.round((totalStorageBytes / (1024 * 1024)) * 100) / 100;
 
     const staffPercentage =
-      maxSeats > 0 ? Math.min(100, Math.round((usedSeats / maxSeats) * 100)) : 0;
+      maxSeats > 0
+        ? Math.min(100, Math.round((usedSeats / maxSeats) * 100))
+        : 0;
     const notificationsPercentage =
       maxNotifications > 0
         ? Math.min(
@@ -256,7 +257,9 @@ export class BillingService {
   async assertCanAddStaff(clinicId: string): Promise<void> {
     const sub = await this.getClinicSubscription(clinicId);
     const maxSeats = sub.customMaxStaffSeats ?? sub.plan.maxStaffSeats;
-    const currentCount = await this.prisma.user.count({ where: { clinicId } });
+    const currentCount = await this.prisma.user.count({
+      where: { clinicId, isActive: true },
+    });
 
     if (currentCount >= maxSeats) {
       throw new ForbiddenException(
