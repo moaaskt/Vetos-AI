@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PetsService } from './pets.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { StorageService } from '../storage/storage.service';
 import { BadRequestException } from '@nestjs/common';
 
 describe('PetsService', () => {
@@ -22,6 +23,15 @@ describe('PetsService', () => {
         {
           provide: PrismaService,
           useValue: prisma,
+        },
+        {
+          provide: StorageService,
+          useValue: {
+            save: jest.fn(),
+            delete: jest.fn(),
+            getFileStream: jest.fn(),
+            exists: jest.fn(),
+          },
         },
       ],
     }).compile();
@@ -86,7 +96,9 @@ describe('PetsService', () => {
     it('updates a pet successfully with a valid species', async () => {
       prisma.pet.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.update('clinic-1', 'pet-1', { species: 'CAT' });
+      const result = await service.update('clinic-1', 'pet-1', {
+        species: 'CAT',
+      });
       expect(result).toBeDefined();
       expect(prisma.pet.updateMany).toHaveBeenCalledWith({
         where: { id: 'pet-1', clinicId: 'clinic-1' },
@@ -95,7 +107,9 @@ describe('PetsService', () => {
     });
 
     it('throws BadRequestException if updated species is invalid', () => {
-      expect(() => service.update('clinic-1', 'pet-1', { species: 'GATO' })).toThrow(
+      expect(() =>
+        service.update('clinic-1', 'pet-1', { species: 'GATO' }),
+      ).toThrow(
         'Espécie inválida. As espécies permitidas são DOG, CAT ou OTHER.',
       );
       expect(prisma.pet.updateMany).not.toHaveBeenCalled();
@@ -104,7 +118,9 @@ describe('PetsService', () => {
     it('updates a pet without updating species successfully', async () => {
       prisma.pet.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.update('clinic-1', 'pet-1', { name: 'New Name' });
+      const result = await service.update('clinic-1', 'pet-1', {
+        name: 'New Name',
+      });
       expect(result).toBeDefined();
       expect(prisma.pet.updateMany).toHaveBeenCalled();
     });

@@ -1,22 +1,18 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion'
 import {
   ArrowRight,
   CalendarDays,
   Check,
-  Copy,
   ExternalLink,
   FileSignature,
   Menu,
-  Moon,
   PawPrint,
-  Sun,
   Syringe,
   X,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { useTheme } from '../context/ThemeContext'
 
 /*
  * Landing page — refinamento dentro da identidade "The Clinical Sanctuary".
@@ -205,58 +201,35 @@ const plans = [
   },
 ]
 
-const demoAccounts = [
+const demoTour = [
   {
-    role: 'Admin da Clínica',
-    detail: 'Agenda, prontuários, pacientes e equipe de uma clínica.',
-    email: 'admin@alfa.com',
+    title: 'Agenda do dia',
+    detail: 'Consultas, retornos e procedimentos organizados por profissional.',
   },
   {
-    role: 'SuperAdmin',
-    detail: 'Visão global da plataforma e das clínicas cadastradas.',
-    email: 'superadmin@vetos.ai',
+    title: 'Pacientes e prontuário',
+    detail: 'Histórico completo de cada animal numa linha do tempo única.',
+  },
+  {
+    title: 'Vacinas e lembretes',
+    detail: 'Próximas doses calculadas e avisos automáticos ao tutor.',
+  },
+  {
+    title: 'Aceite digital e indicadores',
+    detail: 'Termos assinados pelo celular e números da operação da clínica.',
   },
 ]
 
-const DEMO_PASSWORD = 'Senha123!'
-
 export function LandingPage() {
   const { isAuthenticated, user } = useAuth()
-  const { theme, toggleTheme } = useTheme()
   const reduceMotion = useReducedMotion()
   const rise = useRiseVariants()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [copied, setCopied] = useState<string | null>(null)
-  const copyTimer = useRef<number | null>(null)
 
   const dashboardUrl = user?.role === 'SUPERADMIN' ? '/super-admin/dashboard' : '/dashboard'
 
-  useEffect(() => {
-    return () => {
-      if (copyTimer.current) window.clearTimeout(copyTimer.current)
-    }
-  }, [])
-
-  const copyValue = async (key: string, value: string) => {
-    try {
-      await navigator.clipboard.writeText(value)
-    } catch {
-      // Sem acesso à área de transferência, o valor continua visível para copiar à mão.
-    }
-    setCopied(key)
-    if (copyTimer.current) window.clearTimeout(copyTimer.current)
-    copyTimer.current = window.setTimeout(() => setCopied(null), 2400)
-  }
-
-  const copiedMessage =
-    copied === 'password'
-      ? 'Senha da demonstração copiada.'
-      : copied
-        ? `E-mail ${copied} copiado.`
-        : null
-
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground selection:bg-primary/25 selection:text-foreground">
+    <div className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground selection:bg-teal-800 selection:text-white">
       {/* ─── Header ─────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 border-b border-border bg-background">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -283,18 +256,6 @@ export function LandingPage() {
           </nav>
 
           <div className="hidden items-center gap-2 lg:flex">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className={`flex h-11 w-11 items-center justify-center rounded-lg border border-border text-muted-foreground hover:border-primary/50 hover:text-foreground ${pressable}`}
-              aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
             {isAuthenticated ? (
               <Link to={dashboardUrl} className={btnPrimary}>
                 Acessar o painel
@@ -309,18 +270,6 @@ export function LandingPage() {
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className={`flex h-11 w-11 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground ${pressable}`}
-              aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              )}
-            </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((open) => !open)}
@@ -634,22 +583,31 @@ export function LandingPage() {
         {/* ─── Demonstração (portfólio) ─────────────────────────────────── */}
         <section id="demonstracao" className="scroll-mt-20 border-y border-border bg-card">
           <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-20">
-            <Rise className="lg:col-span-5">
+            <Rise className="flex flex-col items-start lg:col-span-5">
               <h2 className="text-balance font-heading text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
-                Explore a demonstração, sem cadastro
+                Veja a clínica funcionando por dentro
               </h2>
               <p className="mt-4 max-w-[52ch] leading-relaxed text-muted-foreground">
-                O VetOS AI é um projeto de portfólio, então o ambiente de demonstração é
-                aberto de propósito: entre com um dos perfis abaixo e veja a plataforma
-                funcionando por dentro. Todos os dados são fictícios — não cadastre
-                informações reais.
+                O VetOS AI é um projeto de portfólio, então a demonstração é aberta:
+                um clique e você entra numa clínica fictícia, com agenda, pacientes e
+                prontuários já povoados. Explore à vontade — todos os dados são de
+                exemplo, nada aqui é real.
               </p>
-              <Link to="/login" className={`${btnPrimary} mt-7 px-6 py-3`}>
-                Entrar na demonstração
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </Link>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Link to="/login" className={`${btnPrimary} px-6 py-3`}>
+                  Acessar a demonstração
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/register"
+                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-primary/50 bg-background px-6 py-3 text-sm font-semibold text-primary hover:border-primary hover:bg-accent ${pressable}`}
+                >
+                  Criar clínica
+                </Link>
+              </div>
               <p className="mt-4 text-sm text-muted-foreground">
-                Na tela de login também há acesso rápido com um clique para cada perfil.
+                Sem cadastro e sem senha para decorar: o acesso rápido fica na própria
+                tela de entrada.
               </p>
             </Rise>
 
@@ -657,62 +615,28 @@ export function LandingPage() {
               <div className="rounded-lg border border-border bg-background">
                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4">
                   <h3 className="font-heading text-base font-bold tracking-[-0.02em]">
-                    Contas de demonstração
+                    O que você vai encontrar lá dentro
                   </h3>
                   <p className="text-xs text-muted-foreground">Ambiente de portfólio · dados fictícios</p>
                 </div>
                 <ul className="divide-y divide-border">
-                  {demoAccounts.map((account) => (
-                    <li key={account.email} className="px-5 py-4">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="font-semibold">{account.role}</p>
-                        <p className="text-sm text-muted-foreground">{account.detail}</p>
-                      </div>
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <code className="rounded-md bg-secondary px-2.5 py-1.5 font-mono text-sm text-foreground">
-                          {account.email}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() => copyValue(account.email, account.email)}
-                          className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:border-primary/50 hover:text-primary ${pressable}`}
-                          aria-label={`Copiar e-mail do perfil ${account.role}`}
-                        >
-                          {copied === account.email ? (
-                            <Check className="h-4 w-4 text-primary" strokeWidth={2} aria-hidden="true" />
-                          ) : (
-                            <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                          )}
-                          {copied === account.email ? 'Copiado' : 'Copiar e-mail'}
-                        </button>
-                      </div>
+                  {demoTour.map((item, index) => (
+                    <li
+                      key={item.title}
+                      className="grid gap-1 px-5 py-4 sm:grid-cols-[auto_1fr] sm:items-baseline sm:gap-x-5"
+                    >
+                      <p className="flex items-baseline gap-3 font-semibold">
+                        <span className="text-sm font-semibold tabular-nums text-primary">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        {item.title}
+                      </p>
+                      <p className="pl-8 text-sm leading-relaxed text-muted-foreground sm:pl-0 sm:text-right">
+                        {item.detail}
+                      </p>
                     </li>
                   ))}
-                  <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
-                    <p className="text-sm text-muted-foreground">
-                      Senha dos dois perfis:{' '}
-                      <code className="rounded-md bg-secondary px-2.5 py-1.5 font-mono text-sm font-medium text-foreground">
-                        {DEMO_PASSWORD}
-                      </code>
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => copyValue('password', DEMO_PASSWORD)}
-                      className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground hover:border-primary/50 hover:text-primary ${pressable}`}
-                      aria-label="Copiar senha da demonstração"
-                    >
-                      {copied === 'password' ? (
-                        <Check className="h-4 w-4 text-primary" strokeWidth={2} aria-hidden="true" />
-                      ) : (
-                        <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                      )}
-                      {copied === 'password' ? 'Copiada' : 'Copiar senha'}
-                    </button>
-                  </li>
                 </ul>
-                <p aria-live="polite" className="min-h-6 px-5 pb-4 text-sm font-medium text-primary">
-                  {copiedMessage}
-                </p>
               </div>
             </Rise>
           </div>

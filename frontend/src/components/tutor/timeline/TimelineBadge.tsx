@@ -1,14 +1,14 @@
 import { cn } from '../../../lib/utils';
 
 // ─── Appointment status badge styles ─────────────────────────────────────────
-// Status com texto + cor: tint translúcido + texto escuro no claro / claro no dark.
+// Status com texto + cor sólida (classes .badge-* do index.css).
 const badgeVariants = {
   scheduled: {
-    className: 'bg-amber-500/10 text-amber-700 ring-1 ring-amber-500/25 dark:text-amber-300',
+    className: 'badge-warning',
     label: 'Agendada',
   },
   completed: {
-    className: 'bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/25 dark:text-emerald-300',
+    className: 'badge-success',
     label: 'Realizada',
   },
 } as const;

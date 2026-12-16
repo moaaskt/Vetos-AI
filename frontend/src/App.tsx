@@ -1,7 +1,6 @@
 import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { TutorAuthProvider, useTutorAuth } from './context/TutorAuthContext'
-import { ThemeProvider } from './context/ThemeContext'
 import { Layout } from './components/Layout'
 import { lazy, Suspense } from 'react'
 import { RouteLoader } from './components/tutor/RouteLoader'
@@ -19,6 +18,9 @@ const Appointments = lazy(() => import('./pages/Appointments').then(m => ({ defa
 const Analytics = lazy(() => import('./pages/Analytics').then(m => ({ default: m.Analytics })))
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage').then(m => ({ default: m.SettingsPage })))
 const VaccineProtocolsPage = lazy(() => import('./pages/settings/VaccineProtocolsPage').then(m => ({ default: m.VaccineProtocolsPage })))
+const ClinicProfilePage = lazy(() => import('./pages/settings/ClinicProfilePage').then(m => ({ default: m.ClinicProfilePage })))
+const TeamSettingsPage = lazy(() => import('./pages/settings/TeamSettingsPage').then(m => ({ default: m.TeamSettingsPage })))
+const PreferencesPage = lazy(() => import('./pages/settings/PreferencesPage').then(m => ({ default: m.PreferencesPage })))
 const VaccinesManagementPage = lazy(() => import('./pages/VaccinesManagementPage').then(m => ({ default: m.VaccinesManagementPage })))
 const BillingPage = lazy(() => import('./pages/billing/BillingPage').then(m => ({ default: m.BillingPage })))
 const MessagingHubPage = lazy(() => import('./pages/messaging/MessagingHubPage').then(m => ({ default: m.MessagingHubPage })))
@@ -114,7 +116,7 @@ function TutorProtectedRoute() {
   const { isAuthenticated, isLoading } = useTutorAuth()
   
   if (isLoading) {
-    return <div className="min-h-screen bg-gray-50 flex items-center justify-center">Carregando...</div>
+    return <div className="min-h-screen bg-background flex items-center justify-center">Carregando...</div>
   }
 
   if (!isAuthenticated) {
@@ -128,7 +130,7 @@ function TutorPublicRoute() {
   const { isAuthenticated, isLoading } = useTutorAuth()
 
   if (isLoading) {
-    return <div className="min-h-screen bg-gray-50 flex items-center justify-center">Carregando...</div>
+    return <div className="min-h-screen bg-background flex items-center justify-center">Carregando...</div>
   }
 
   if (isAuthenticated) {
@@ -192,6 +194,9 @@ const router = createBrowserRouter([
       { path: '/analytics', element: <Analytics /> },
       { path: '/settings', element: <SettingsPage /> },
       { path: '/billing', element: <BillingPage /> },
+      { path: '/settings/profile', element: <ClinicProfilePage /> },
+      { path: '/settings/team', element: <TeamSettingsPage /> },
+      { path: '/settings/preferences', element: <PreferencesPage /> },
       { path: '/settings/vaccines', element: <VaccineProtocolsPage /> },
       { path: '/settings/messaging', element: <MessagingHubPage /> },
       { path: '/settings/messaging/smtp', element: <SmtpSettingsPage /> },
@@ -221,10 +226,8 @@ const router = createBrowserRouter([
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
-    </ThemeProvider>
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   )
 }

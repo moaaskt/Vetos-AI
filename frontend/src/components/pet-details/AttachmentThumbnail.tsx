@@ -50,7 +50,7 @@ export function AttachmentThumbnail({ att }: { att: ClinicalAttachment }) {
 
   if (!isImage) {
     return (
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive">
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border icon-danger">
         <FileText className="h-6 w-6" aria-hidden="true" />
       </div>
     );
@@ -66,7 +66,7 @@ export function AttachmentThumbnail({ att }: { att: ClinicalAttachment }) {
 
   if (error || !thumbUrl) {
     return (
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border badge-primary">
         <ImageIcon className="h-6 w-6" aria-hidden="true" />
       </div>
     );

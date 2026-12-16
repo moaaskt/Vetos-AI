@@ -56,7 +56,7 @@ export function CreatePrescriptionModal({
     <Modal title="Nova Receita Médica" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground" role="alert">
+          <div className="rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground" role="alert">
             {error}
           </div>
         )}

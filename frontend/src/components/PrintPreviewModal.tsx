@@ -69,7 +69,7 @@ export function PrintPreviewModal({
       {/* Barra de Ferramentas Superior Fixa (Não imprimível via CSS) */}
       <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-6 py-4 print:hidden">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border badge-primary">
             <Printer className="h-5 w-5" />
           </div>
           <div>
@@ -81,13 +81,13 @@ export function PrintPreviewModal({
         </div>
 
         {error && (
-          <div className="hidden max-w-sm truncate rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 md:block" role="alert">
+          <div className="hidden max-w-sm truncate rounded-lg border badge-danger px-3 py-1.5 text-xs font-medium md:block" role="alert">
             {error}
           </div>
         )}
 
         {justSigned && (
-          <div className="hidden items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 animate-in fade-in-0 duration-200 md:flex">
+          <div className="hidden items-center gap-1.5 rounded-lg border badge-success px-3 py-1.5 text-xs font-medium animate-in fade-in-0 duration-200 md:flex">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Documento assinado com sucesso
           </div>
@@ -146,13 +146,13 @@ export function PrintPreviewModal({
       </div>
 
       {error && (
-        <div className="mx-6 mt-4 block rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-xs font-medium text-rose-300 md:hidden" role="alert">
+        <div className="mx-6 mt-4 block rounded-lg border badge-danger p-3 text-xs font-medium md:hidden" role="alert">
           {error}
         </div>
       )}
 
       {justSigned && (
-        <div className="mx-6 mt-4 flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-300 animate-in fade-in-0 duration-200 md:hidden">
+        <div className="mx-6 mt-4 flex items-center gap-1.5 rounded-lg border badge-success p-3 text-xs font-medium animate-in fade-in-0 duration-200 md:hidden">
           <CheckCircle2 className="h-3.5 w-3.5" />
           Documento assinado com sucesso
         </div>

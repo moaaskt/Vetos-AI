@@ -84,7 +84,7 @@ export function NoShowRiskBadge({
 
   if (loading && !risk) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[11px] font-medium leading-none text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5 rounded-full border badge-neutral px-2.5 py-1 text-[11px] font-medium leading-none">
         <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
         IA Risco...
       </span>
@@ -116,20 +116,20 @@ export function NoShowRiskBadge({
   const levelConfig = {
     LOW: {
       label: 'Baixo Risco',
-      colorBadge: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
-      dot: 'bg-emerald-500',
+      colorBadge: 'badge-success',
+      dot: 'bg-current',
       icon: CheckCircle,
     },
     MEDIUM: {
       label: 'Risco Médio',
-      colorBadge: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25',
-      dot: 'bg-amber-500',
+      colorBadge: 'badge-warning',
+      dot: 'bg-current',
       icon: AlertTriangle,
     },
     HIGH: {
       label: 'Alto Risco',
-      colorBadge: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40 font-semibold',
-      dot: 'bg-rose-500',
+      colorBadge: 'badge-danger font-semibold',
+      dot: 'bg-current',
       icon: ShieldAlert,
     },
   }[risk.level]
@@ -161,7 +161,7 @@ export function NoShowRiskBadge({
           type="button"
           onClick={handleSendWhatsApp}
           title="Tutor com alto risco de ausência. Enviar lembrete direto via WhatsApp."
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-emerald-600/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition-[background-color,color,transform] duration-150 ease-out-strong hover:bg-emerald-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] dark:text-emerald-300"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border badge-success px-2.5 py-1 text-[11px] font-semibold transition-[background-color,color,transform] duration-150 ease-out-strong hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]"
         >
           <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Lembrete WhatsApp</span>

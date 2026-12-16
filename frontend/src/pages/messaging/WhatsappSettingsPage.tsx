@@ -19,6 +19,7 @@ import type { NotificationConfig } from '../../api/notifications'
 export function WhatsappSettingsPage() {
   const [config, setConfig] = useState<NotificationConfig | null>(null)
   const [isLoadingConfig, setIsLoadingConfig] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [isSavingConfig, setIsSavingConfig] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
 
@@ -46,6 +47,7 @@ export function WhatsappSettingsPage() {
 
   const loadConfig = async () => {
     setIsLoadingConfig(true)
+    setLoadError('')
     try {
       const data = await notificationsApi.getConfig()
       setConfig(data)
@@ -55,7 +57,7 @@ export function WhatsappSettingsPage() {
       setWhatsappEnabled(data.whatsappEnabled)
     } catch (err: any) {
       console.error(err)
-      showAlert('Falha ao carregar as configurações do WhatsApp.', 'error')
+      setLoadError('Falha ao carregar as configurações do WhatsApp.')
     } finally {
       setIsLoadingConfig(false)
     }
@@ -167,12 +169,12 @@ export function WhatsappSettingsPage() {
               Meta WhatsApp Cloud API (Oficial)
             </h1>
             {isChannelEnabled ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-full badge-primary px-2.5 py-0.5 text-xs font-medium">
+                <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
                 Ativo
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full badge-warning px-2.5 py-0.5 text-xs font-medium">
                 Modo Simulação (Mock)
               </span>
             )}
@@ -195,6 +197,17 @@ export function WhatsappSettingsPage() {
           <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
           <span>Carregando configurações da Meta Cloud API...</span>
         </div>
+      ) : loadError ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={loadConfig}
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+          >
+            Tentar novamente
+          </button>
+        </div>
       ) : (
         <div className="space-y-6">
           {/* Informação sobre Fallback Centralizado */}
@@ -209,11 +222,11 @@ export function WhatsappSettingsPage() {
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-medium text-foreground">Provedor ativo no momento:</span>
               {hasClinicCustomCredentials ? (
-                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                <span className="rounded-full badge-primary px-2.5 py-0.5 text-xs font-medium">
                   Número Exclusivo da Clínica
                 </span>
               ) : (
-                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                <span className="rounded-full badge-neutral px-2.5 py-0.5 text-xs font-medium">
                   Credencial Central do Sistema (VetOS AI)
                 </span>
               )}
@@ -224,7 +237,7 @@ export function WhatsappSettingsPage() {
           <div className="space-y-5 rounded-lg border border-border bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg icon-primary">
                   <KeyRound className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
@@ -293,7 +306,7 @@ export function WhatsappSettingsPage() {
                   <label htmlFor="meta-access-token" className="text-sm font-medium text-foreground flex items-center gap-1.5">
                     Access Token de Usuário do Sistema (System User Token)
                     {config?.hasMetaAccessToken && (
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Salvo com Criptografia</span>
+                      <span className="rounded-full badge-primary px-2 py-0.5 text-xs font-medium">Salvo com Criptografia</span>
                     )}
                   </label>
                   <div className="relative">

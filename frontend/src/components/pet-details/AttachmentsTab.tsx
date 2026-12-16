@@ -56,7 +56,7 @@ export function AttachmentsTab({
         onClick={() => document.getElementById('file-upload-input')?.click()}
         className={`relative flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed bg-card p-8 text-center transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.99] ${
           isDragging
-            ? 'border-primary bg-primary/5'
+            ? 'surface-selected'
             : 'border-border hover:border-primary/50 hover:bg-accent/40'
         }`}
       >
@@ -167,15 +167,15 @@ export function AttachmentsTab({
                         <span
                           className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${
                             att.mimeType === 'application/pdf'
-                              ? 'border-destructive/25 bg-destructive/10 text-destructive'
-                              : 'border-primary/25 bg-primary/10 text-primary'
+                              ? 'badge-danger'
+                              : 'badge-primary'
                           }`}
                         >
                           {att.mimeType === 'application/pdf' ? 'Documento PDF' : 'Imagem'}
                         </span>
 
                         {att.clinicalRecordId && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1 rounded-full border badge-success px-2 py-0.5 text-xs font-medium">
                             Vínculo clínico
                           </span>
                         )}
@@ -203,7 +203,7 @@ export function AttachmentsTab({
                           onClick={() => onOpenPreview(att)}
                           variant="ghost"
                           size="sm"
-                          className="h-9 gap-1 rounded-lg px-3 text-sm font-medium text-primary hover:bg-primary/10 hover:text-primary"
+                          className="h-9 gap-1 rounded-lg px-3 text-sm font-medium text-primary hover:bg-accent hover:text-primary"
                         >
                           Visualizar
                         </Button>
@@ -221,7 +221,7 @@ export function AttachmentsTab({
                         onClick={() => onDeleteAttachment(att.id, att.originalFileName)}
                         variant="ghost"
                         size="icon"
-                        className="h-9 w-9 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive" aria-label="Remover anexo"
+                        className="h-9 w-9 rounded-lg text-muted-foreground hover:bg-accent hover:text-destructive" aria-label="Remover anexo"
                         title="Remover anexo"
                       >
                         <Trash2 className="h-4 w-4" />

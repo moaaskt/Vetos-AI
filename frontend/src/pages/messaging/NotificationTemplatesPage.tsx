@@ -15,6 +15,7 @@ import type { NotificationTemplate } from '../../api/notifications'
 export function NotificationTemplatesPage() {
   const [templates, setTemplates] = useState<NotificationTemplate[]>([])
   const [isLoadingTemplates, setIsLoadingTemplates] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [editingTemplate, setEditingTemplate] = useState<NotificationTemplate | null>(null)
   const [isSavingTemplate, setIsSavingTemplate] = useState(false)
   const [templateSubject, setTemplateSubject] = useState('')
@@ -33,12 +34,13 @@ export function NotificationTemplatesPage() {
 
   const loadTemplates = async () => {
     setIsLoadingTemplates(true)
+    setLoadError('')
     try {
       const data = await notificationsApi.getTemplates()
       setTemplates(data)
     } catch (err) {
       console.error(err)
-      showAlert('Falha ao carregar os templates de mensagem.', 'error')
+      setLoadError('Falha ao carregar os templates de mensagem.')
     } finally {
       setIsLoadingTemplates(false)
     }
@@ -180,6 +182,17 @@ export function NotificationTemplatesPage() {
             <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
             <span>Carregando modelos de notificação...</span>
           </div>
+        ) : loadError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-6 py-8 text-sm font-medium text-foreground">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={loadTemplates}
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+            >
+              Tentar novamente
+            </button>
+          </div>
         ) : templates.length === 0 ? (
           <div className="px-6 py-12 text-center text-sm leading-relaxed text-muted-foreground">
             Nenhum template encontrado para esta clínica.
@@ -207,11 +220,11 @@ export function NotificationTemplatesPage() {
                     </td>
                     <td className="px-5 py-4">
                       {template.channel === 'EMAIL' ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                        <span className="inline-flex items-center gap-1 rounded-full badge-neutral px-2 py-0.5 text-xs font-medium">
                           <Mail className="h-3 w-3" aria-hidden="true" /> E-mail
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                        <span className="inline-flex items-center gap-1 rounded-full badge-primary px-2 py-0.5 text-xs font-medium">
                           <MessageSquare className="h-3 w-3" aria-hidden="true" /> WhatsApp
                         </span>
                       )}

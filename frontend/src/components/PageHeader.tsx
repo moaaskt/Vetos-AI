@@ -12,7 +12,7 @@ export function PageHeader({ title, description, badge, action }: PageHeaderProp
     <div className="mb-6 flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-center md:justify-between">
       <div className="space-y-1">
         {badge && (
-          <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+          <span className="inline-flex items-center rounded-full badge-primary px-2.5 py-0.5 text-xs font-medium">
             {badge}
           </span>
         )}

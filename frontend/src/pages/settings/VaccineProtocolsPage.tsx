@@ -43,6 +43,7 @@ export function VaccineProtocolsPage() {
     { vaccineName: '', doseOrder: 1, intervalDays: 0 }
   ])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [modalError, setModalError] = useState('')
 
   async function loadProtocols() {
     setIsLoading(true)
@@ -62,6 +63,7 @@ export function VaccineProtocolsPage() {
   }, [])
 
   function handleOpenCreate() {
+    setModalError('')
     setEditingId(null)
     setProtocolName('')
     setProtocolSpecies('DOG')
@@ -70,6 +72,7 @@ export function VaccineProtocolsPage() {
   }
 
   async function handleOpenEdit(protocol: VaccineProtocol) {
+    setModalError('')
     setEditingId(protocol.id)
     setProtocolName(protocol.name)
     setProtocolSpecies(protocol.species)
@@ -113,14 +116,18 @@ export function VaccineProtocolsPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!protocolName.trim()) return
+    if (!protocolName.trim()) {
+      setModalError('Informe o nome do protocolo.')
+      return
+    }
     
     // Valida doses
     const invalidDose = doses.some(d => !d.vaccineName.trim())
     if (invalidDose) {
-      setError('Por favor, preencha o nome de todas as doses.')
+      setModalError('Por favor, preencha o nome de todas as doses.')
       return
     }
+    setModalError('')
 
     setIsSubmitting(true)
     try {
@@ -142,8 +149,9 @@ export function VaccineProtocolsPage() {
 
       setIsModalOpen(false)
       await loadProtocols()
-    } catch {
-      setError('Erro ao salvar o protocolo vacinal.')
+    } catch (submitError) {
+      const message = (submitError as { response?: { data?: { message?: string } } })?.response?.data?.message
+      setModalError(message || 'Erro ao salvar o protocolo vacinal. Verifique os dados e tente novamente.')
     } finally {
       setIsSubmitting(false)
     }
@@ -186,9 +194,14 @@ export function VaccineProtocolsPage() {
       </div>
 
       {error && (
-        <div role="alert" className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-foreground">
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
           <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
-          <span>{error}</span>
+          <span className="min-w-0 flex-1">{error}</span>
+          {protocols.length === 0 && (
+            <Button type="button" variant="outline" size="sm" onClick={loadProtocols}>
+              Tentar novamente
+            </Button>
+          )}
         </div>
       )}
 
@@ -198,9 +211,9 @@ export function VaccineProtocolsPage() {
           <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">Carregando protocolos...</p>
         </div>
-      ) : protocols.length === 0 ? (
+      ) : protocols.length === 0 && error ? null : protocols.length === 0 ? (
         <div className="flex flex-col items-center justify-center space-y-4 rounded-lg border border-dashed border-border bg-card px-6 py-14 text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg icon-primary">
             <Syringe className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="space-y-1">
@@ -225,10 +238,10 @@ export function VaccineProtocolsPage() {
                     </h2>
                     <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium ${
                       normalizeSpecies(protocol.species) === 'DOG'
-                        ? 'border-primary/20 bg-primary/10 text-primary'
+                        ? 'badge-primary'
                         : normalizeSpecies(protocol.species) === 'CAT'
-                        ? 'border-border bg-secondary text-secondary-foreground'
-                        : 'border-border bg-muted text-muted-foreground'
+                        ? 'badge-violet'
+                        : 'badge-neutral'
                     }`}>
                       {normalizeSpecies(protocol.species) === 'DOG' ? 'CÃO' : normalizeSpecies(protocol.species) === 'CAT' ? 'GATO' : 'OUTRO'}
                     </span>
@@ -256,7 +269,7 @@ export function VaccineProtocolsPage() {
                 <div className="mt-4 flex items-center justify-end gap-2 border-t border-border pt-4">
                   <button
                     onClick={() => handleDelete(protocol.id)}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out-strong hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out-strong hover:bg-accent hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]"
                     title="Excluir Protocolo"
                     aria-label="Excluir Protocolo"
                   >
@@ -317,7 +330,7 @@ export function VaccineProtocolsPage() {
                   type="button"
                   variant="ghost"
                   onClick={handleAddDoseField}
-                  className="h-8 gap-1 px-2.5 text-xs font-medium text-primary hover:bg-primary/10 hover:text-primary"
+                  className="h-8 gap-1 px-2.5 text-xs font-medium text-primary hover:bg-accent hover:text-primary"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Adicionar Dose
@@ -363,7 +376,7 @@ export function VaccineProtocolsPage() {
                       type="button"
                       onClick={() => handleRemoveDoseField(index)}
                       disabled={doses.length === 1}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out-strong hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out-strong hover:bg-accent hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
                       aria-label={`Remover dose ${index + 1}`}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -372,6 +385,12 @@ export function VaccineProtocolsPage() {
                 ))}
               </div>
             </div>
+
+            {modalError && (
+              <div role="alert" className="rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
+                {modalError}
+              </div>
+            )}
 
             <div className="flex items-center justify-end gap-2 border-t border-border pt-5">
               <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} className="h-10">

@@ -88,7 +88,7 @@ export function PrintTermo({ consentTerm }: PrintTermoProps) {
         </div>
 
         {consentTerm.tutorSigned && (
-          <div className="border border-emerald-100 bg-emerald-50/30 p-3.5 rounded-lg text-left text-[10px] text-emerald-800 font-medium space-y-1">
+          <div className="border alert-success p-3.5 rounded-lg text-left text-[10px] font-medium space-y-1">
             <p className="font-bold text-emerald-900 flex items-center gap-1">
               ✓ Termo Assinado Eletronicamente pelo Tutor
             </p>

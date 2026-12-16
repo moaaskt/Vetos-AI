@@ -108,8 +108,8 @@ export function ShareDocumentModal({
             <div
               className={`rounded-lg border px-4 py-3 text-sm font-medium leading-relaxed ${
                 feedback.type === 'success'
-                  ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                  : 'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                  ? 'alert-success'
+                  : 'alert-danger'
               }`}
             >
               {feedback.type === 'success' ? '✓ ' : '⚠ '}
@@ -128,7 +128,7 @@ export function ShareDocumentModal({
                 !hasEmail
                   ? 'cursor-not-allowed border-border bg-muted/40 opacity-60'
                   : emailChecked
-                  ? 'cursor-pointer border-primary/50 bg-primary/5'
+                  ? 'cursor-pointer surface-selected'
                   : 'cursor-pointer border-border bg-card hover:border-primary/40 hover:bg-accent/40'
               }`}
             >
@@ -146,7 +146,7 @@ export function ShareDocumentModal({
                 {hasEmail ? (
                   <p className="truncate text-sm tabular-nums text-muted-foreground select-all">{tutorEmail}</p>
                 ) : (
-                  <p className="flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+                  <p className="flex items-center gap-1 text-xs font-medium text-rose-700">
                     ⚠ E-mail não cadastrado no tutor
                   </p>
                 )}
@@ -159,7 +159,7 @@ export function ShareDocumentModal({
                 !hasPhone
                   ? 'cursor-not-allowed border-border bg-muted/40 opacity-60'
                   : whatsappChecked
-                  ? 'cursor-pointer border-primary/50 bg-primary/5'
+                  ? 'cursor-pointer surface-selected'
                   : 'cursor-pointer border-border bg-card hover:border-primary/40 hover:bg-accent/40'
               }`}
             >
@@ -177,7 +177,7 @@ export function ShareDocumentModal({
                 {hasPhone ? (
                   <p className="truncate text-sm tabular-nums text-muted-foreground select-all">{tutorPhone}</p>
                 ) : (
-                  <p className="flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+                  <p className="flex items-center gap-1 text-xs font-medium text-rose-700">
                     ⚠ Telefone não cadastrado no tutor
                   </p>
                 )}

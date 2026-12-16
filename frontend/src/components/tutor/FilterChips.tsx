@@ -81,8 +81,8 @@ export function FilterChips({ activeFilter, onChange, counts }: FilterChipsProps
                 className={cn(
                   'text-xs px-1.5 py-0.5 rounded-full ml-0.5 font-semibold tabular-nums',
                   isSelected
-                    ? 'bg-primary-foreground/20 text-primary-foreground'
-                    : 'bg-muted text-muted-foreground',
+                    ? 'bg-white text-teal-800'
+                    : 'badge-neutral',
                 )}
               >
                 {counts[f.type]}

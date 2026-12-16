@@ -26,7 +26,7 @@ export function PetHeroCard({ pet }: PetHeroCardProps) {
       {/* Avatar Container with future image upload capability */}
       <div className="relative">
         <div
-          className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-primary/10 text-5xl"
+          className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full solid-primary text-5xl"
           aria-hidden="true"
         >
           {avatar}

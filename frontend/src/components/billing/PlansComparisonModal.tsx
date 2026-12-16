@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { SaaSPlan } from '../../api/billing';
 import { billingApi } from '../../api/billing';
+import { extractApiErrorMessage } from '../../api/settings';
 import { Modal } from '../Modal';
 import { Button } from '../ui/button';
 import {
@@ -36,10 +37,10 @@ export function PlansComparisonModal({
       try {
         const data = await billingApi.getPlans();
         setPlans(data);
-      } catch {
+      } catch (loadError) {
         setFeedback({
           type: 'error',
-          text: 'Não foi possível carregar os planos disponíveis.',
+          text: extractApiErrorMessage(loadError, 'Não foi possível carregar os planos disponíveis.'),
         });
       } finally {
         setIsLoading(false);
@@ -63,11 +64,10 @@ export function PlansComparisonModal({
         onPlanChanged();
         onClose();
       }, 1200);
-    } catch (err: any) {
+    } catch (err) {
       setFeedback({
         type: 'error',
-        text:
-          err.response?.data?.message || 'Falha ao alterar o plano da clínica.',
+        text: extractApiErrorMessage(err, 'Falha ao alterar o plano da clínica.'),
       });
       setChangingPlanId(null);
     }
@@ -93,7 +93,7 @@ export function PlansComparisonModal({
   }
 
   function getPlanIcon(name: string) {
-    switch (name.toLowerCase()) {
+    switch (name?.toLowerCase()) {
       case 'enterprise':
         return <Crown className="h-5 w-5 text-primary" aria-hidden="true" />;
       case 'professional':
@@ -115,8 +115,8 @@ export function PlansComparisonModal({
             role={feedback.type === 'success' ? 'status' : 'alert'}
             className={`rounded-lg border px-4 py-3 text-sm font-medium text-foreground ${
               feedback.type === 'success'
-                ? 'border-primary/30 bg-primary/10'
-                : 'border-destructive/40 bg-destructive/10'
+                ? 'alert-success'
+                : 'alert-danger'
             }`}
           >
             {feedback.text}
@@ -128,6 +128,10 @@ export function PlansComparisonModal({
             <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
             <span className="text-sm text-muted-foreground">Carregando planos...</span>
           </div>
+        ) : plans.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+            Nenhum plano disponível no momento. Tente novamente mais tarde.
+          </p>
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {plans.map((plan) => {
@@ -139,7 +143,7 @@ export function PlansComparisonModal({
                   key={plan.id}
                   className={`flex flex-col justify-between rounded-lg border p-4 transition-[border-color] duration-150 ease-out-strong ${
                     isCurrent
-                      ? 'border-primary bg-primary/5'
+                      ? 'surface-selected'
                       : 'border-border bg-card hover:border-primary/40'
                   }`}
                 >
@@ -150,7 +154,7 @@ export function PlansComparisonModal({
                         <span>{plan.name}</span>
                       </div>
                       {isCurrent && (
-                        <span className="inline-flex shrink-0 items-center rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+                        <span className="inline-flex shrink-0 items-center rounded-full badge-primary px-2 py-0.5 text-xs font-medium">
                           Plano Atual
                         </span>
                       )}
@@ -184,7 +188,7 @@ export function PlansComparisonModal({
                         Recursos inclusos:
                       </p>
                       <ul className="space-y-1.5">
-                        {plan.features.map((feat, idx) => (
+                        {(plan.features ?? []).map((feat, idx) => (
                           <li
                             key={idx}
                             className="flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground"

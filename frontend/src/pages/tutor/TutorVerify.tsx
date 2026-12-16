@@ -47,7 +47,7 @@ export function TutorVerify() {
           <div>
             <p className="flex items-center gap-2 font-heading text-2xl font-semibold tracking-[-0.02em]">
               VetOS
-              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-sans text-xs font-medium text-primary">Tutor</span>
+              <span className="rounded-full badge-primary px-2.5 py-0.5 font-sans text-xs font-medium">Tutor</span>
             </p>
             <p className="text-sm text-muted-foreground">Portal do tutor</p>
           </div>
@@ -64,7 +64,7 @@ export function TutorVerify() {
             </div>
           ) : (
             <div role="alert">
-              <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full icon-danger">
                 <AlertCircle className="h-6 w-6" aria-hidden="true" />
               </div>
               <h1 className="font-heading text-xl font-semibold tracking-[-0.02em] text-foreground">Acesso negado</h1>

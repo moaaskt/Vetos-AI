@@ -1,5 +1,6 @@
 import type { ResourceUsageMetrics } from '../../api/billing';
 import { Button } from '../ui/button';
+import { formatDateWithPreferences, useDisplayPreferences } from '../../lib/datePreferences';
 import {
   Users,
   Bell,
@@ -20,42 +21,29 @@ export function ResourceUsageMeter({
   onUpgradeClick,
 }: ResourceUsageMeterProps) {
   const { staff, notifications, storage } = metrics;
+  const displayPreferences = useDisplayPreferences();
 
   function getStatusColor(percentage: number, isExceeded: boolean) {
     if (isExceeded || percentage >= 90) {
       return {
-        bg: 'bg-destructive',
-        text: 'text-destructive',
-        badgeBg: 'bg-destructive/10',
-        badgeBorder: 'border-destructive/30',
+        bg: 'bg-red-700',
+        badgeBg: 'badge-danger',
       };
     }
     if (percentage >= 70) {
       return {
-        bg: 'bg-amber-600 dark:bg-amber-400',
-        text: 'text-amber-700 dark:text-amber-400',
-        badgeBg: 'bg-amber-500/10',
-        badgeBorder: 'border-amber-600/30',
+        bg: 'bg-amber-500',
+        badgeBg: 'badge-warning',
       };
     }
     return {
-      bg: 'bg-primary',
-      text: 'text-primary',
-      badgeBg: 'bg-primary/10',
-      badgeBorder: 'border-primary/20',
+      bg: 'bg-teal-700',
+      badgeBg: 'badge-primary',
     };
   }
 
   function formatResetDate(dateStr: string) {
-    try {
-      const date = new Date(dateStr);
-      return date.toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-      });
-    } catch {
-      return 'início do próximo mês';
-    }
+    return formatDateWithPreferences(dateStr, displayPreferences) || 'início do próximo mês';
   }
 
   const staffColor = getStatusColor(staff.percentage, staff.isExceeded);
@@ -146,11 +134,11 @@ export function ResourceUsageMeter({
       {hasAnyAlert && onUpgradeClick && (
         <div
           role="alert"
-          className="flex flex-col items-start justify-between gap-3 rounded-lg border border-amber-600/40 bg-amber-500/10 px-4 py-3 text-sm text-foreground sm:flex-row sm:items-center"
+          className="flex flex-col items-start justify-between gap-3 rounded-lg border alert-warning px-4 py-3 text-sm text-foreground sm:flex-row sm:items-center"
         >
           <div className="flex items-center gap-2.5">
             <AlertTriangle
-              className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+              className="h-4 w-4 shrink-0 text-amber-600"
               aria-hidden="true"
             />
             <span>
@@ -174,7 +162,7 @@ export function ResourceUsageMeter({
           <div key={resource.title} className="space-y-4 bg-card p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg icon-primary">
                   <resource.icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div>
@@ -187,7 +175,7 @@ export function ResourceUsageMeter({
                 </div>
               </div>
               <span
-                className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${resource.color.badgeBg} ${resource.color.text} ${resource.color.badgeBorder}`}
+                className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${resource.color.badgeBg}`}
               >
                 {resource.badge}
               </span>

@@ -33,7 +33,7 @@ export function TutorLogin() {
           <div>
             <p className="flex items-center gap-2 font-heading text-2xl font-semibold tracking-[-0.02em]">
               VetOS
-              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-sans text-xs font-medium text-primary">Tutor</span>
+              <span className="rounded-full badge-primary px-2.5 py-0.5 font-sans text-xs font-medium">Tutor</span>
             </p>
             <p className="text-sm text-muted-foreground">Portal do tutor</p>
           </div>
@@ -50,7 +50,7 @@ export function TutorLogin() {
           </div>
 
           {success ? (
-            <div role="status" className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-4">
+            <div role="status" className="rounded-lg border alert-primary px-4 py-4">
               <h2 className="text-sm font-semibold text-foreground">Verifique seu e-mail</h2>
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                 Enviamos um link de acesso seguro para <strong className="font-semibold text-foreground">{email}</strong>.
@@ -84,7 +84,7 @@ export function TutorLogin() {
               </label>
 
               {error && (
-                <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+                <div role="alert" className="rounded-lg border alert-danger px-4 py-3 text-sm font-medium">
                   {error}
                 </div>
               )}

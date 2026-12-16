@@ -25,7 +25,7 @@ export function AppointmentDayView({
           <h2 className="text-base font-semibold capitalize tracking-tight text-foreground">{formatDayLabel(selectedDate)}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Agenda operacional por horário</p>
         </div>
-        <span className="inline-flex w-fit items-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary tabular-nums">
+        <span className="inline-flex w-fit items-center rounded-full badge-primary px-2.5 py-1 text-xs font-semibold tabular-nums">
           {dayAppointments.length} consultas
         </span>
       </header>

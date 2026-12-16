@@ -65,7 +65,7 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+            <div className="p-2 rounded-lg icon-primary">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
@@ -95,7 +95,7 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Período de Inatividade:</span>
-            <span className="font-semibold tabular-nums text-amber-700 dark:text-amber-300">{candidate.daysInactive} dias sem consulta</span>
+            <span className="font-semibold tabular-nums text-amber-700">{candidate.daysInactive} dias sem consulta</span>
           </div>
         </div>
 
@@ -124,13 +124,13 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
         <div className="mt-4">
           <div className="flex items-center justify-between mb-1.5">
             <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-              <MessageSquare className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
+              <MessageSquare className="h-3.5 w-3.5 text-emerald-700" />
               Preview no WhatsApp / Notificação:
             </span>
             <span className="text-xs text-muted-foreground">Interpolado localmente</span>
           </div>
 
-          <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm leading-relaxed text-foreground">
+          <div className="rounded-lg border alert-success p-4 text-sm leading-relaxed text-foreground">
             {interpolatedMessage}
           </div>
         </div>
@@ -142,7 +142,7 @@ export function ReengagementPreviewModal({ candidate, onClose }: ReengagementPre
             onClick={handleCopy}
             className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-4 text-sm font-medium text-foreground transition-[transform,background-color,color,border-color] duration-150 ease-out-strong hover:bg-accent hover:text-accent-foreground active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 sm:w-auto"
           >
-            {copied ? <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-300" /> : <Copy className="h-4 w-4" />}
+            {copied ? <Check className="h-4 w-4 text-emerald-700" /> : <Copy className="h-4 w-4" />}
             <span>{copied ? 'Copiado!' : 'Copiar Texto'}</span>
           </button>
 

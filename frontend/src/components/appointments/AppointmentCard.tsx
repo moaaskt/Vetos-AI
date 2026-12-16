@@ -1,7 +1,8 @@
-import { PawPrint, User } from 'lucide-react'
+import { User } from 'lucide-react'
 import type { Appointment, AppointmentStatus } from '../../lib/api'
 import { Button } from '../ui/button'
 import { NoShowRiskBadge } from './NoShowRiskBadge'
+import { PetAvatar } from '../PetAvatar'
 import { appointmentDate, formatTime, statusLabels, statusStyles } from './calendar-helpers'
 
 type AppointmentCardProps = {
@@ -28,7 +29,16 @@ export function AppointmentCard({ appointment, onStatusChange, isUpdating }: App
 
       <div className="mt-3 min-w-0">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <PawPrint className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          {appointment.pet ? (
+            <PetAvatar
+              petId={appointment.pet.id}
+              name={appointment.pet.name}
+              photoKey={appointment.pet.photoKey}
+              hasPhoto={appointment.pet.hasPhoto}
+              className="h-7 w-7 rounded-md"
+              textClassName="text-xs"
+            />
+          ) : null}
           <span className="truncate">{appointment.pet?.name ?? 'Paciente animal'}</span>
         </h3>
         <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">

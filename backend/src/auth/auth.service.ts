@@ -10,6 +10,7 @@ import * as bcrypt from 'bcrypt';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ImpersonateDto } from './dto/impersonate.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { Role } from '@prisma/client';
 
 @Injectable()
@@ -22,7 +23,12 @@ export class AuthService {
 
   async validateUser(email: string, pass: string): Promise<any> {
     const user = await this.usersService.findByEmail(email);
+    // Compara a senha antes de checar isActive e devolve o mesmo null
+    // genérico: usuário desativado não vaza existência nem estado.
     if (user && (await bcrypt.compare(pass, user.password))) {
+      if (user.isActive === false) {
+        return null;
+      }
       const { password, ...result } = user;
       return result;
     }
@@ -39,10 +45,45 @@ export class AuthService {
       sub: user.id,
       role: user.role,
       clinicId: user.clinicId,
+      name: user.name ?? null,
+      mustChangePassword: Boolean(user.mustChangePassword),
     };
     return {
       access_token: this.jwtService.sign(payload),
+      user: {
+        id: user.id,
+        name: user.name ?? null,
+        email: user.email,
+        role: user.role,
+        clinicId: user.clinicId,
+        mustChangePassword: Boolean(user.mustChangePassword),
+      },
     };
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.isActive === false) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    const currentMatches = await bcrypt.compare(
+      dto.currentPassword,
+      user.password,
+    );
+    if (!currentMatches) {
+      throw new UnauthorizedException('A senha atual está incorreta.');
+    }
+    if (dto.newPassword === dto.currentPassword) {
+      throw new BadRequestException(
+        'A nova senha precisa ser diferente da senha atual.',
+      );
+    }
+    const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { password: hashedPassword, mustChangePassword: false },
+    });
+    return { success: true, mustChangePassword: false };
   }
 
   async register(registerDto: RegisterDto) {
@@ -83,6 +124,8 @@ export class AuthService {
       email: result.user.email,
       clinicId: result.user.clinicId,
       role: result.user.role,
+      name: result.user.name ?? null,
+      mustChangePassword: Boolean(result.user.mustChangePassword),
     };
 
     return {
