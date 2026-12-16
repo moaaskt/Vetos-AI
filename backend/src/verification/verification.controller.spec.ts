@@ -117,6 +117,14 @@ describe('VerificationController', () => {
       expect(result).toBeDefined();
       expect(result.documentType).toBe('RECEITA_MEDICA');
       expect(result.document).toEqual(mockPrescription);
+      // Whitelist: nunca include de client/clinic completos no link público.
+      const query = mockPrisma.prescription.findFirst.mock.calls[0][0];
+      expect(query.include).toBeUndefined();
+      expect(query.select.pet.select.client.select).toEqual({ name: true });
+      expect(query.select).not.toHaveProperty('clinicId');
+      expect(query.select).not.toHaveProperty('clinicalRecordId');
+      expect(query.select.clinic.select).not.toHaveProperty('reminderPreferences');
+      expect(query.select.clinic.select).not.toHaveProperty('logoKey');
     });
 
     it('returns full consent term object if signed', async () => {
@@ -162,6 +170,17 @@ describe('VerificationController', () => {
       });
       expect(result).toBeDefined();
       expect(result.tutorSigned).toBe(true);
+    });
+
+    it('rejects missing/invalid name or cpf before signing', async () => {
+      const req = { headers: {}, socket: {} };
+      await expect(
+        controller.tutorSign(hash, { name: '', cpf: '' }, '127.0.0.1', 'UA', req),
+      ).rejects.toThrow('Informe nome e CPF do tutor.');
+      await expect(
+        controller.tutorSign(hash, undefined as any, '127.0.0.1', 'UA', req),
+      ).rejects.toThrow('Informe nome e CPF do tutor.');
+      expect(mockConsentTermsService.tutorSign).not.toHaveBeenCalled();
     });
   });
 });

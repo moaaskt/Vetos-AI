@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadPetPhoto } from '../lib/petPhoto'
+import type { PetPhotoSource } from '../lib/petPhoto'
 
 /**
  * Foto do animal com fallback elegante.
@@ -31,6 +32,8 @@ type PetAvatarProps = {
   hasPhoto?: boolean
   /** Preview local imediato (ex.: logo após o upload), tem prioridade. */
   srcOverride?: string | null
+  /** Stream da foto: sessão da clínica (padrão) ou sessão do tutor. */
+  photoSource?: PetPhotoSource
   /** Tamanho e arredondamento, ex.: "h-11 w-11 rounded-lg". */
   className?: string
   /** Tamanho da inicial no fallback, ex.: "text-base". */
@@ -43,17 +46,25 @@ export function PetAvatar({
   photoKey,
   hasPhoto,
   srcOverride,
+  photoSource = 'clinic',
   className = 'h-11 w-11 rounded-lg',
   textClassName = 'text-base',
 }: PetAvatarProps) {
-  const shouldFetch = !srcOverride && (Boolean(photoKey) || hasPhoto === true)
-  const fetchKey = shouldFetch ? `${petId}:${photoKey ?? 'has-photo'}` : null
+  // Fonte 'tutor': a API nunca devolve photoKey, só hasPhoto — buscar só
+  // com hasPhoto true para não gerar 404 desnecessário. Fonte 'clinic'
+  // mantém photoKey/hasPhoto como antes.
+  const shouldFetch =
+    !srcOverride &&
+    (photoSource === 'tutor' ? hasPhoto === true : Boolean(photoKey) || hasPhoto === true)
+  const fetchKey = shouldFetch
+    ? `${petId}:${photoSource}:${photoSource === 'tutor' ? 'has-photo' : (photoKey ?? 'has-photo')}`
+    : null
   const [loaded, setLoaded] = useState<{ key: string; url: string } | null>(null)
 
   useEffect(() => {
     if (!fetchKey) return
     let isMounted = true
-    loadPetPhoto(petId, photoKey)
+    loadPetPhoto(petId, photoSource === 'tutor' ? undefined : photoKey, photoSource)
       .then((objectUrl) => {
         if (isMounted) setLoaded({ key: fetchKey, url: objectUrl })
       })
@@ -63,7 +74,7 @@ export function PetAvatar({
     return () => {
       isMounted = false
     }
-  }, [fetchKey, petId, photoKey])
+  }, [fetchKey, petId, photoKey, photoSource])
 
   const src = srcOverride ?? (loaded?.key === fetchKey ? loaded.url : null)
   if (src) {

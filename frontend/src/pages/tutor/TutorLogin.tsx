@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { api } from '../../lib/api';
+import { useNavigate } from 'react-router-dom';
+import { useTutorAuth } from '../../context/TutorAuthContext';
+import { tutorApi } from '../../services/api/tutor';
+import { api, apiErrorMessage } from '../../lib/api';
 import { PawPrint } from 'lucide-react';
 
 export function TutorLogin() {
@@ -7,6 +10,9 @@ export function TutorLogin() {
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  const [isDemoLoading, setIsDemoLoading] = useState(false);
+  const navigate = useNavigate();
+  const { loginWithToken } = useTutorAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -14,12 +20,29 @@ export function TutorLogin() {
     setError('');
     
     try {
-      await api.post('/tutor/auth/request-link', { email });
+      await api.post('/tutor/auth/request-link', { email: email.trim() });
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Ocorreu um erro ao solicitar o acesso.');
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Ocorreu um erro ao solicitar o acesso.'));
     } finally {
       setIsLoading(false);
+    }
+  };
+
+
+  // Demonstração de portfólio: entra como o tutor demo designado no
+  // backend (com pets cadastrados), sem e-mail nem link mágico.
+  const handleDemoLogin = async () => {
+    setIsDemoLoading(true);
+    setError('');
+    try {
+      const session = await tutorApi.demoSession();
+      loginWithToken(session.accessToken, session.refreshToken, session.tutor);
+      navigate('/tutor');
+    } catch {
+      setError('Erro ao abrir a demonstração do tutor.');
+    } finally {
+      setIsDemoLoading(false);
     }
   };
 
@@ -53,8 +76,9 @@ export function TutorLogin() {
             <div role="status" className="rounded-lg border alert-primary px-4 py-4">
               <h2 className="text-sm font-semibold text-foreground">Verifique seu e-mail</h2>
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                Enviamos um link de acesso seguro para <strong className="font-semibold text-foreground">{email}</strong>.
-                Clique no link para entrar na plataforma.
+                Se <strong className="font-semibold text-foreground">{email.trim()}</strong> estiver
+                cadastrado na clínica, você receberá um link de acesso seguro. Clique no link para
+                entrar na plataforma.
               </p>
               <button
                 type="button"
@@ -98,6 +122,21 @@ export function TutorLogin() {
               </button>
             </form>
           )}
+
+          <div className="space-y-3 border-t border-border pt-5 text-center">
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Só quer conhecer? Entre na demonstração como tutor com pets cadastrados,
+              com dados fictícios.
+            </p>
+            <button
+              type="button"
+              disabled={isLoading || isDemoLoading}
+              onClick={handleDemoLogin}
+              className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm font-semibold text-foreground transition-[transform,background-color,border-color] duration-150 ease-out-strong hover:border-primary/40 hover:bg-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isDemoLoading ? 'Abrindo demonstração…' : 'Ver a área do tutor (demonstração)'}
+            </button>
+          </div>
         </div>
       </section>
     </main>

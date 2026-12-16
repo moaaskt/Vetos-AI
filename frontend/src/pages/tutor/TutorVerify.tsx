@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../../lib/api';
+import { api, apiErrorMessage } from '../../lib/api';
 import { useTutorAuth } from '../../context/TutorAuthContext';
 import { AlertCircle, PawPrint } from 'lucide-react';
 
@@ -11,8 +11,13 @@ export function TutorVerify() {
   
   const [status, setStatus] = useState<'verifying' | 'error'>('verifying');
   const [errorMsg, setErrorMsg] = useState('');
+  // O link é de uso único: verificar uma só vez, mesmo com re-render/StrictMode.
+  const verificationStarted = useRef(false);
 
   useEffect(() => {
+    if (verificationStarted.current) return;
+    verificationStarted.current = true;
+
     const verifyToken = async () => {
       const token = searchParams.get('token');
       
@@ -28,9 +33,9 @@ export function TutorVerify() {
         
         loginWithToken(accessToken, refreshToken, tutor);
         navigate('/tutor', { replace: true });
-      } catch (err: any) {
+      } catch (err) {
         setStatus('error');
-        setErrorMsg(err.response?.data?.message || 'O link de acesso é inválido ou expirou.');
+        setErrorMsg(apiErrorMessage(err, 'O link de acesso é inválido ou expirou.'));
       }
     };
 

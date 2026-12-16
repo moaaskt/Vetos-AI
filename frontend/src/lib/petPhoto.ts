@@ -1,10 +1,16 @@
 import { petPhotoApi } from '../api/settings'
+import { tutorApi } from '../services/api/tutor'
 
 /**
  * Cache das fotos dos animais (stream autenticado via blob + objectURL),
  * por petId + photoKey. Listagens não refazem a chamada a cada render;
  * trocar a foto (photoKey nova ou invalidação explícita) busca a nova.
+ *
+ * `source` separa os dois streams: 'clinic' usa a sessão principal
+ * (`GET /pets/:id/photo`); 'tutor' usa a sessão do tutor
+ * (`GET /tutor/pets/:id/photo`) — um não pode vazar para o outro.
  */
+export type PetPhotoSource = 'clinic' | 'tutor'
 
 type CacheEntry = {
   promise: Promise<string>
@@ -13,19 +19,25 @@ type CacheEntry = {
 
 const photoCache = new Map<string, CacheEntry>()
 
-function cacheKey(petId: string, photoKey?: string | null): string {
-  return `${petId}:${photoKey ?? 'has-photo'}`
+function cacheKey(petId: string, photoKey?: string | null, source: PetPhotoSource = 'clinic'): string {
+  return `${petId}:${source}:${photoKey ?? 'has-photo'}`
 }
 
-export function loadPetPhoto(petId: string, photoKey?: string | null): Promise<string> {
-  const key = cacheKey(petId, photoKey)
+export function loadPetPhoto(
+  petId: string,
+  photoKey?: string | null,
+  source: PetPhotoSource = 'clinic',
+): Promise<string> {
+  const key = cacheKey(petId, photoKey, source)
   const cached = photoCache.get(key)
   if (cached) return cached.promise
 
+  const fetchObjectUrl =
+    source === 'tutor' ? tutorApi.fetchPetPhotoObjectUrl : petPhotoApi.fetchObjectUrl
+
   const entry: CacheEntry = {
     objectUrl: null,
-    promise: petPhotoApi
-      .fetchObjectUrl(petId)
+    promise: fetchObjectUrl(petId)
       .then((objectUrl) => {
         entry.objectUrl = objectUrl
         return objectUrl

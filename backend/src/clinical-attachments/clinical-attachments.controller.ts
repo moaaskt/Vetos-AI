@@ -3,6 +3,7 @@ import {
   Post,
   Get,
   Delete,
+  Patch,
   Param,
   Body,
   UseGuards,
@@ -57,6 +58,7 @@ export class ClinicalAttachmentsController {
     @UploadedFile() file: any, // Express.Multer.File
     @Body('clinicalRecordId') clinicalRecordId?: string,
     @Body('notes') notes?: string,
+    @Body('visibleToTutor') visibleToTutor?: string,
   ) {
     if (!file) {
       throw new BadRequestException('Nenhum arquivo enviado ou limite de tamanho excedido.');
@@ -74,6 +76,7 @@ export class ClinicalAttachmentsController {
       user.id,
       clinicalRecordId,
       notes,
+      visibleToTutor === 'true',
     );
 
     // Converte BigInt para Number antes de retornar
@@ -106,6 +109,22 @@ export class ClinicalAttachmentsController {
     });
 
     stream.pipe(res);
+  }
+
+  @Patch('attachments/:id/visibility')
+  async setVisibility(
+    @CurrentUser() user: any,
+    @Param('id') id: string,
+    @Body() body: { visibleToTutor?: boolean },
+  ) {
+    if (!body || typeof body.visibleToTutor !== 'boolean') {
+      throw new BadRequestException('Informe visibleToTutor (boolean).');
+    }
+    return this.clinicalAttachmentsService.setTutorVisibility(
+      user.clinicId,
+      id,
+      body.visibleToTutor,
+    );
   }
 
   @Delete('attachments/:id')

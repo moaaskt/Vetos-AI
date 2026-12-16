@@ -116,7 +116,7 @@ function TutorProtectedRoute() {
   const { isAuthenticated, isLoading } = useTutorAuth()
   
   if (isLoading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">Carregando...</div>
+    return <RouteLoader />
   }
 
   if (!isAuthenticated) {
@@ -130,7 +130,7 @@ function TutorPublicRoute() {
   const { isAuthenticated, isLoading } = useTutorAuth()
 
   if (isLoading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">Carregando...</div>
+    return <RouteLoader />
   }
 
   if (isAuthenticated) {

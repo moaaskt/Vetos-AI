@@ -71,3 +71,26 @@ export function handleSessionExpired() {
   clearMainSession()
   window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
 }
+
+export const TUTOR_ACCESS_TOKEN_KEY = 'tutor_access_token'
+export const TUTOR_REFRESH_TOKEN_KEY = 'tutor_refresh_token'
+export const TUTOR_DATA_KEY = 'tutor_data'
+
+export const TUTOR_SESSION_EXPIRED_EVENT = 'vetos:tutor-session-expired'
+
+/** Limpa só a sessão do tutor; a sessão principal (clínica) não é tocada. */
+export function clearTutorSession() {
+  localStorage.removeItem(TUTOR_ACCESS_TOKEN_KEY)
+  localStorage.removeItem(TUTOR_REFRESH_TOKEN_KEY)
+  localStorage.removeItem(TUTOR_DATA_KEY)
+}
+
+/**
+ * Sessão do tutor recusada pelo backend (401 sem refresh válido): limpa o
+ * armazenamento e avisa o TutorAuthProvider, que derruba o estado e deixa
+ * a rota protegida redirecionar para o login do tutor — sem reload/loop.
+ */
+export function handleTutorSessionExpired() {
+  clearTutorSession()
+  window.dispatchEvent(new Event(TUTOR_SESSION_EXPIRED_EVENT))
+}

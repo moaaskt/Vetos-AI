@@ -16,11 +16,14 @@ import { WeightsProvider } from './timeline/providers/weights.provider';
 import { PrescriptionsProvider } from './timeline/providers/prescriptions.provider';
 import { ConsentProvider } from './timeline/providers/consent.provider';
 import { AttachmentsProvider } from './timeline/providers/attachments.provider';
+import { TutorClinicsController } from './clinics/tutor-clinics.controller';
+import { StorageModule } from '../storage/storage.module';
 
 @Module({
   imports: [
     PrismaModule,
     NotificationsModule,
+    StorageModule,
     JwtModule.register({}),
   ],
   providers: [
@@ -36,7 +39,7 @@ import { AttachmentsProvider } from './timeline/providers/attachments.provider';
     ConsentProvider,
     AttachmentsProvider,
   ],
-  controllers: [TutorAuthController, TutorProfileController, TutorPetsController],
+  controllers: [TutorAuthController, TutorProfileController, TutorPetsController, TutorClinicsController],
   exports: [TutorAuthService, TutorPortalAuthGuard, JwtModule],
 })
 export class TutorPlatformModule {}
