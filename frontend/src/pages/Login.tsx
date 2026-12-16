@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Building2, PawPrint, ShieldCheck } from 'lucide-react'
+import { Building2, HeartHandshake, PawPrint, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { tutorApi } from '../services/api/tutor'
+import {
+  TUTOR_ACCESS_TOKEN_KEY,
+  TUTOR_DATA_KEY,
+  TUTOR_REFRESH_TOKEN_KEY,
+} from '../lib/session'
 
 const DEMO_PASSWORD = 'Senha123!'
 
@@ -44,6 +50,25 @@ export function Login() {
       navigate(user?.role === 'SUPERADMIN' ? '/super-admin/dashboard' : '/dashboard')
     } catch {
       setError('Erro na autenticação rápida demo.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function handleTutorDemoLogin() {
+    setError('')
+    setIsSubmitting(true)
+    try {
+      // Sessão real do tutor demo (backend designa o tutor; sem parâmetros).
+      // A tela /login não vive no TutorAuthProvider, então grava a sessão
+      // nas mesmas chaves que ele lê ao montar em /tutor.
+      const session = await tutorApi.demoSession()
+      localStorage.setItem(TUTOR_ACCESS_TOKEN_KEY, session.accessToken)
+      localStorage.setItem(TUTOR_REFRESH_TOKEN_KEY, session.refreshToken)
+      localStorage.setItem(TUTOR_DATA_KEY, JSON.stringify(session.tutor))
+      navigate('/tutor')
+    } catch {
+      setError('Erro ao abrir a demonstração do tutor.')
     } finally {
       setIsSubmitting(false)
     }
@@ -131,7 +156,7 @@ export function Login() {
                 sem precisar cadastrar nada.
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {demoAccounts.map((account) => (
                 <button
                   key={account.email}
@@ -147,6 +172,18 @@ export function Login() {
                   <span className="font-normal text-muted-foreground">{account.detail}</span>
                 </button>
               ))}
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleTutorDemoLogin}
+                className="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border border-border bg-background px-2 py-2 text-xs font-semibold text-foreground transition-[transform,background-color,border-color] duration-150 ease-out-strong hover:border-primary/40 hover:bg-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:opacity-50"
+              >
+                <span className="flex items-center gap-1.5">
+                  <HeartHandshake className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} />
+                  Tutor
+                </span>
+                <span className="font-normal text-muted-foreground">Área do tutor e pets</span>
+              </button>
             </div>
           </div>
 
