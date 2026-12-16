@@ -162,3 +162,21 @@ Plans:
 Plans:
 
 - [x] Segurança (RBAC, validação, throttler, webhooks, helmet), RedisModule, refatoração do PetDetails e e2e (`18-PLAN.md`) [completed]
+
+### Phase 19: IA Diferencial (Prepara, Escreve, Acompanha)
+
+- **Goal:** Trazer a IA da Phase 17 para a frente do palco e fazê-la o diferencial do VetOS AI: preparar a consulta antes, escrever o prontuário junto com o veterinário durante e acompanhar o tutor depois — sempre com o veterinário decidindo e tudo auditado.
+- **Funcionalidades**:
+  - **Passo zero:** trocar o modelo padrão descontinuado do Groq (`llama-3.1-70b-versatile`) por modelo atual (`gpt-oss-120b`/`gpt-oss-20b`), modelo como configuração, tetos da demo pública e contador/auditoria de uso de IA por clínica.
+  - **Prontuário que se escreve sozinho:** texto livre (voz como incremento) vira prontuário estruturado editável com o copiloto embutido; nada salva sem revisão e dado ausente nunca é inventado.
+  - **Resumo do paciente em 10 segundos:** topo do prontuário e card da agenda, com foto, alergias, próxima vacina e último atendimento, com cache e link para a fonte.
+  - **Radar de retorno automático:** reengajamento e lembretes como rotina semanal supervisionada, aprovação do lote em um clique e métrica de pacientes que voltaram.
+- **Depends on:** Phase 15, Phase 17, Phase 18.
+- **Status:** APPROVED — pronta para execução quando o Moacir mandar (após a frente da área do tutor). Estratégia aprovada por ele em 15/12/2026.
+
+Plans:
+
+- [ ] Wave 0: Passo zero — modelo Groq atual, tetos da demo e contador de uso (`19-PLAN.md`)
+- [ ] Wave 1: Prontuário que se escreve sozinho (`19-PLAN.md`)
+- [ ] Wave 2: Resumo do paciente em 10 segundos (`19-PLAN.md`)
+- [ ] Wave 3: Radar de retorno automático (`19-PLAN.md`)

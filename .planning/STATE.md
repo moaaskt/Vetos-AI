@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: complete
-stopped_at: Phase 18 completed and verified
-last_updated: "2026-10-15T03:00:00.000Z"
+status: phase-19-approved
+stopped_at: Phase 19 approved by Moacir on 2026-12-15, awaiting his go to execute
+last_updated: "2026-12-15T22:44:00.000-03:00"
 progress:
   total_phases: 10
   completed_phases: 5
@@ -15,10 +15,11 @@ progress:
 
 # Project State
 
-## Current Phase: Phase 17 (IA Assistente - AI Copilot & Otimizador de Consultas)
+## Current Phase: Phase 19 (IA Diferencial - Prepara, Escreve, Acompanha)
 
-**Status:** COMPLETED (Wave 1 e Wave 2 concluídas e validadas com sucesso)
-**Summary file:** .planning/phases/17-ia-assistente/17-SUMMARY.md
+**Status:** APPROVED — estratégia aprovada pelo Moacir em 15/12/2026; execução começa quando ele mandar, depois da frente da área do tutor
+**Context file:** .planning/phases/19-ia-diferencial/19-CONTEXT.md
+**Plan file:** .planning/phases/19-ia-diferencial/19-PLAN.md
 
 ## Recent Updates
 
@@ -76,6 +77,8 @@ progress:
 
 ### Roadmap Evolution
 
+- Phase 19 approved (15/12/2026): IA Diferencial (prepara, escreve, acompanha) — passo zero do modelo Groq, prontuário que se escreve sozinho, resumo do paciente em 10 segundos e radar de retorno automático. Aprovada pelo Moacir; execução aguardando o comando dele.
+
 - Phase 18 completed: Refinamento de Segurança, Infraestrutura e Testes e2e (Waves 1 e 2).
 - Phase 15 completed: Faturamento SaaS, Controle de Limites (Plan Enforcement) e Portal de Assinatura.
 - Phase 16A completed (reconciliado): Uploads de Exames e Anexos Clínicos, UAT 6/6 aprovado.
@@ -95,10 +98,10 @@ progress:
 
 ## Next Steps
 
-- Iniciar o planejamento da Phase 17 (IA Assistente - AI Copilot & Otimizador de Consultas): copilot de anamnese clínica, reengajamento contextual e preditor de no-show.
+- Executar a Phase 19 (IA Diferencial) quando o Moacir mandar: Wave 0 (modelo Groq atual + tetos/contador), Wave 1 (prontuário que se escreve sozinho), Wave 2 (resumo do paciente em 10 segundos), Wave 3 (radar de retorno automático).
 
 ## Session
 
-**Last session:** 2026-10-15T03:00:00.000Z
-**Stopped at:** Phase 18 completed and verified
-**Resume file:** .planning/phases/18-refinamento-de-seguranca-infraestrutura-e-testes-e2e/18-PLAN.md
+**Last session:** 2026-12-15T22:44:00.000-03:00
+**Stopped at:** Phase 19 approved by Moacir, awaiting his go to execute
+**Resume file:** .planning/phases/19-ia-diferencial/19-PLAN.md
