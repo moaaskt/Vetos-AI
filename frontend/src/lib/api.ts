@@ -1,5 +1,13 @@
 import axios from 'axios'
-import { TOKEN_KEY, handleSessionExpired } from './session'
+import type { InternalAxiosRequestConfig } from 'axios'
+import {
+  TOKEN_KEY,
+  TUTOR_ACCESS_TOKEN_KEY,
+  TUTOR_DATA_KEY,
+  TUTOR_REFRESH_TOKEN_KEY,
+  handleSessionExpired,
+  handleTutorSessionExpired,
+} from './session'
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -8,7 +16,7 @@ export const api = axios.create({
 api.interceptors.request.use((config) => {
   const isTutorRequest = config.url?.startsWith('/tutor');
   const token = isTutorRequest
-    ? localStorage.getItem('tutor_access_token')
+    ? localStorage.getItem(TUTOR_ACCESS_TOKEN_KEY)
     : localStorage.getItem(TOKEN_KEY);
 
   if (token) {
@@ -18,17 +26,152 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+type RetriableConfig = InternalAxiosRequestConfig & { _tutorRetried?: boolean }
+
+export interface TutorSessionRefresh {
+  accessToken: string
+  refreshToken?: string
+  tutor?: { id: string; publicId: string }
+}
+
+/**
+ * Renovação da sessão do tutor (access token dura 15 min; refresh, 30 dias).
+ *
+ * Single-flight compartilhado entre o boot do TutorAuthProvider e o retry
+ * 401 do interceptor abaixo: para um mesmo refreshToken só sai UMA chamada
+ * a POST /tutor/auth/refresh, e a sessão rotacionada é persistida uma única
+ * vez, aqui dentro. Sem isso, o StrictMode em dev (efeito de inicialização
+ * rodando 2×) ou duas montagens mandavam o mesmo refreshToken duas vezes;
+ * com a rotação do backend, a 2ª chamada levava 401 com o token já revogado
+ * e o catch derrubava a sessão recém-gravada para o login.
+ *
+ * Entre abas, o Web Lock serializa a renovação: quem espera relê o
+ * localStorage ao entrar e, se outra aba já rotacionou, reaproveita a
+ * sessão gravada em vez de reenviar o token revogado. Sem Web Locks
+ * (contexto inseguro/navegador antigo), vale o single-flight da página.
+ */
+const TUTOR_REFRESH_LOCK = 'vetos:tutor-refresh'
+
+let tutorRefreshInFlight: {
+  refreshToken: string
+  promise: Promise<TutorSessionRefresh>
+} | null = null
+
+function readStoredTutorData(): TutorSessionRefresh['tutor'] {
+  try {
+    const stored = localStorage.getItem(TUTOR_DATA_KEY)
+    return stored ? (JSON.parse(stored) as TutorSessionRefresh['tutor']) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function requestTutorRefresh(refreshToken: string): Promise<TutorSessionRefresh> {
+  const response = await api.post('/tutor/auth/refresh', { refreshToken })
+  const { accessToken, refreshToken: newRefreshToken, tutor } = response.data
+
+  // Só persiste se a sessão armazenada ainda é a que originou o refresh:
+  // login/logout concorrente (outra aba, novo login) não pode ser
+  // sobrescrito por uma resposta atrasada desta renovação.
+  if (localStorage.getItem(TUTOR_REFRESH_TOKEN_KEY) === refreshToken) {
+    localStorage.setItem(TUTOR_ACCESS_TOKEN_KEY, accessToken)
+    if (newRefreshToken) {
+      localStorage.setItem(TUTOR_REFRESH_TOKEN_KEY, newRefreshToken)
+    }
+    if (tutor) {
+      localStorage.setItem(TUTOR_DATA_KEY, JSON.stringify(tutor))
+    }
+  }
+
+  return { accessToken, refreshToken: newRefreshToken, tutor }
+}
+
+export function refreshTutorSession(): Promise<TutorSessionRefresh> {
+  const refreshToken = localStorage.getItem(TUTOR_REFRESH_TOKEN_KEY)
+  if (!refreshToken) {
+    return Promise.reject(new Error('Sem refresh token do tutor para renovar a sessão.'))
+  }
+
+  if (tutorRefreshInFlight?.refreshToken === refreshToken) {
+    return tutorRefreshInFlight.promise
+  }
+
+  const entry: { refreshToken: string; promise: Promise<TutorSessionRefresh> } = {
+    refreshToken,
+    promise: (async () => {
+      if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+        return navigator.locks.request(TUTOR_REFRESH_LOCK, async () => {
+          const currentRefreshToken = localStorage.getItem(TUTOR_REFRESH_TOKEN_KEY)
+          if (currentRefreshToken !== refreshToken) {
+            // Outra aba renovou (ou trocou/encerrou a sessão) enquanto esta
+            // esperava o lock: nunca reenviar o token já revogado.
+            const currentAccessToken = localStorage.getItem(TUTOR_ACCESS_TOKEN_KEY)
+            if (currentRefreshToken && currentAccessToken) {
+              return {
+                accessToken: currentAccessToken,
+                refreshToken: currentRefreshToken,
+                tutor: readStoredTutorData(),
+              }
+            }
+            if (!currentRefreshToken) {
+              throw new Error('Sessão do tutor encerrada durante a renovação.')
+            }
+            return requestTutorRefresh(currentRefreshToken)
+          }
+          return requestTutorRefresh(refreshToken)
+        })
+      }
+      return requestTutorRefresh(refreshToken)
+    })().finally(() => {
+      if (tutorRefreshInFlight === entry) {
+        tutorRefreshInFlight = null
+      }
+    }),
+  }
+
+  tutorRefreshInFlight = entry
+  return entry.promise
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const status = error?.response?.status
-    const url: string = error?.config?.url ?? ''
-    // Só a sessão principal: tutor tem autenticação própria e as chamadas
-    // de login/registro retornam 401 por credencial errada, não por expiração.
+    const config = error?.config as RetriableConfig | undefined
+    const url: string = config?.url ?? ''
+    // Sessão principal: as chamadas de login/registro retornam 401 por
+    // credencial errada, não por expiração.
     const isMainSessionRequest = !url.startsWith('/tutor') && !url.startsWith('/auth/')
 
     if (status === 401 && isMainSessionRequest && localStorage.getItem(TOKEN_KEY)) {
       handleSessionExpired()
+    }
+
+    // Sessão do tutor: 401 fora das rotas de autenticação significa access
+    // token vencido/recusado. Tenta renovar uma vez e repetir a chamada;
+    // sem refresh válido, limpa só a sessão do tutor e volta ao login dele
+    // (a sessão principal não é tocada).
+    const isTutorDataRequest = url.startsWith('/tutor/') && !url.startsWith('/tutor/auth/')
+    if (status === 401 && isTutorDataRequest && config && !config._tutorRetried) {
+      const refreshToken = localStorage.getItem(TUTOR_REFRESH_TOKEN_KEY)
+      if (refreshToken) {
+        try {
+          const { accessToken } = await refreshTutorSession()
+          config._tutorRetried = true
+          config.headers.Authorization = `Bearer ${accessToken}`
+          return api.request(config)
+        } catch {
+          // Só derruba se a sessão armazenada ainda é a que falhou (ou já
+          // foi limpa por uma chamada irmã); um login novo feito durante a
+          // renovação não pode ser apagado por este 401 atrasado.
+          const currentRefreshToken = localStorage.getItem(TUTOR_REFRESH_TOKEN_KEY)
+          if (currentRefreshToken === refreshToken || currentRefreshToken === null) {
+            handleTutorSessionExpired()
+          }
+        }
+      } else if (localStorage.getItem(TUTOR_ACCESS_TOKEN_KEY)) {
+        handleTutorSessionExpired()
+      }
     }
 
     return Promise.reject(error)
@@ -393,3 +536,15 @@ export const aiApi = {
 
 
 
+
+/** Mensagem de erro da API (Nest pode devolver string ou lista) com fallback. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  const message = (error as { response?: { data?: { message?: unknown } } })?.response?.data
+    ?.message
+  if (typeof message === 'string' && message.trim()) return message
+  if (Array.isArray(message)) {
+    const joined = message.filter((item) => typeof item === 'string').join(' ')
+    if (joined.trim()) return joined
+  }
+  return fallback
+}

@@ -1,10 +1,15 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { TutorLayout } from '../../components/tutor/TutorLayout';
 import { tutorApi } from '../../services/api/tutor';
-import type { TimelineEvent } from '../../services/api/tutor';
+import type { TimelineEvent, TutorPetDetails as TutorPetDetailsData } from '../../services/api/tutor';
+import { apiErrorMessage } from '../../lib/api';
+import {
+  formatDateTimeWithPreferences,
+  resolveDisplayPreferences,
+} from '../../lib/datePreferences';
 import { cn } from '../../lib/utils';
-import { AlertCircle, ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUpRight, Download, Loader2 } from 'lucide-react';
 import { PetHeroCard } from '../../components/tutor/PetHeroCard';
 import { HealthSummary } from '../../components/tutor/HealthSummary';
 import { FilterChips, type FilterType } from '../../components/tutor/FilterChips';
@@ -37,8 +42,8 @@ function PetDetailsSkeleton() {
             <div className="h-72 space-y-4 rounded-lg border border-border bg-card p-6 animate-pulse">
               <div className="h-24 w-24 rounded-full bg-muted mx-auto" />
               <div className="h-6 w-32 rounded-lg bg-muted mx-auto" />
-              <div className="h-4 w-48 rounded bg-muted mx-auto" />
-              <div className="h-4 w-40 rounded bg-muted mx-auto" />
+              <div className="h-4 w-48 max-w-full rounded bg-muted mx-auto" />
+              <div className="h-4 w-40 max-w-full rounded bg-muted mx-auto" />
             </div>
             <div className="h-52 space-y-4 rounded-lg border border-border bg-card p-6 animate-pulse">
               <div className="h-5 w-36 rounded bg-muted" />
@@ -52,15 +57,15 @@ function PetDetailsSkeleton() {
           </div>
           {/* Right Column (Timeline) */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="h-12 w-72 rounded-lg bg-muted animate-pulse" />
+            <div className="h-12 w-72 max-w-full rounded-lg bg-muted animate-pulse" />
             <div className="space-y-6 animate-pulse">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="flex gap-4">
                   <div className="h-10 w-10 rounded-full bg-muted shrink-0" />
                   <div className="flex-1 space-y-2.5">
                     <div className="h-4 w-40 rounded bg-muted" />
-                    <div className="h-3 w-56 rounded bg-muted" />
-                    <div className="h-3 w-32 rounded bg-muted" />
+                    <div className="h-3 w-56 max-w-full rounded bg-muted" />
+                    <div className="h-3 w-32 max-w-full rounded bg-muted" />
                   </div>
                 </div>
               ))}
@@ -73,7 +78,7 @@ function PetDetailsSkeleton() {
 }
 
 // ─── Error state ─────────────────────────────────────────────────────────────
-function ErrorState({ message }: { message: string }) {
+function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <TutorLayout>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -83,6 +88,16 @@ function ErrorState({ message }: { message: string }) {
           </div>
           <h3 className="mb-1.5 font-heading text-lg font-semibold tracking-[-0.02em] text-foreground">{message}</h3>
           <p className="mb-6 max-w-sm text-sm leading-relaxed text-muted-foreground">Verifique se você possui permissão para acessar este pet ou tente novamente.</p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex h-10 items-center rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:border-primary/40 hover:bg-accent/40 transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+            >
+              Tentar novamente
+            </button>
+          )}
           <Link
             to="/tutor"
             className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
@@ -90,6 +105,7 @@ function ErrorState({ message }: { message: string }) {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Voltar para meus pets
           </Link>
+          </div>
         </div>
       </div>
     </TutorLayout>
@@ -99,31 +115,89 @@ function ErrorState({ message }: { message: string }) {
 // ─── Main component ───────────────────────────────────────────────────────────
 export function TutorPetDetails() {
   const { id } = useParams<{ id: string }>();
-  const [pet, setPet] = useState<any>(null);
+  const [pet, setPet] = useState<TutorPetDetailsData | null>(null);
+  // Preferências da clínica do pet (timezone/dateFormat do detalhe),
+  // aplicadas localmente: o cache de datePreferences é global e pertence
+  // à sessão principal — a área do tutor não sobrescreve esse cache.
+  const displayPreferences = useMemo(
+    () =>
+      resolveDisplayPreferences(
+        pet ? { timezone: pet.clinic.timezone, dateFormat: pet.clinic.dateFormat } : null,
+      ),
+    [pet],
+  );
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<FilterType>('ALL');
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadErrorId, setDownloadErrorId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!id) return;
-    const fetchData = async () => {
+  // Anexo/exame: o id do evento ATTACHMENT é o attachmentId e o subtitle é
+  // o nome do arquivo (AttachmentsProvider). O download exige Bearer, então
+  // busca o blob autenticado em vez de âncora simples.
+  const handleDownloadAttachment = useCallback(
+    async (event: TimelineEvent) => {
+      if (!id || downloadingId) return;
+      setDownloadingId(event.id);
+      setDownloadErrorId(null);
       try {
-        const [petData, timelineData] = await Promise.all([
-          tutorApi.getPetDetails(id),
-          tutorApi.getPetTimeline(id),
-        ]);
+        const { blob, filename } = await tutorApi.downloadAttachment(id, event.id);
+        const objectUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = filename || event.subtitle || 'exame';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(objectUrl);
+      } catch (downloadError) {
+        console.error('Error downloading attachment:', downloadError);
+        setDownloadErrorId(event.id);
+      } finally {
+        setDownloadingId(null);
+      }
+    },
+    [id, downloadingId],
+  );
+
+  const fetchData = useCallback(() => {
+    if (!id) {
+      return Promise.resolve().then(() => {
+        setLoading(false);
+        setError('Pet não encontrado.');
+      });
+    }
+    return Promise.all([tutorApi.getPetDetails(id), tutorApi.getPetTimeline(id)])
+      .then(([petData, timelineData]) => {
         setPet(petData);
         setTimeline(timelineData);
-      } catch (err) {
+        setError(null);
+      })
+      .catch((err) => {
+        // Sessão expirada sem refresh já redireciona ao login pelo interceptor.
         console.error('Error fetching pet details:', err);
-        setError('Não foi possível carregar as informações do pet.');
-      } finally {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        setError(
+          status === 404
+            ? apiErrorMessage(err, 'Pet não encontrado.')
+            : 'Não foi possível carregar as informações do pet.',
+        );
+      })
+      .finally(() => {
         setLoading(false);
-      }
-    };
-    fetchData();
+      });
   }, [id]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const retry = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    fetchData();
+  }, [fetchData]);
 
   // ─── Extract Health Summary Data (No placeholder invention) ────────────────
   const healthSummaries = useMemo(() => {
@@ -134,13 +208,13 @@ export function TutorPetDetails() {
       : 'Nenhuma vacina registrada';
 
     const weightVal = pet.weightRecords && pet.weightRecords.length > 0
-      ? `${pet.weightRecords[0].weight} kg`
+      ? `${Number(pet.weightRecords[0].weight).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg`
       : timeline.some(t => t.type === 'WEIGHT')
       ? timeline.filter(t => t.type === 'WEIGHT')[0].subtitle || 'Registrado'
       : 'Não registrado';
 
     const allergiesVal = pet.allergies && pet.allergies.length > 0
-      ? pet.allergies.map((a: any) => a.name).join(', ')
+      ? pet.allergies.map((allergy) => allergy.name).join(', ')
       : 'Nenhuma alergia relatada';
 
     const treatmentsVal = timeline.some(t => t.type === 'PRESCRIPTION')
@@ -150,14 +224,9 @@ export function TutorPetDetails() {
     const nextAppt = pet.appointments && pet.appointments[0];
     let nextApptVal = 'Sem consultas agendadas';
     if (nextAppt) {
-      const d = new Date(nextAppt.date);
-      const day = d.getDate().toString().padStart(2, '0');
-      const months = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-      const month = months[d.getMonth()];
-      const year = d.getFullYear();
-      const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const formatted = formatDateTimeWithPreferences(nextAppt.date, displayPreferences);
       const reason = nextAppt.reason || 'Consulta de rotina';
-      nextApptVal = `${day} ${month} ${year} • ${time} - ${reason}`;
+      nextApptVal = formatted ? `${formatted} - ${reason}` : reason;
     }
 
     return {
@@ -167,7 +236,7 @@ export function TutorPetDetails() {
       treatmentsSummary: treatmentsVal,
       nextAppointmentSummary: nextApptVal,
     };
-  }, [pet, timeline]);
+  }, [pet, timeline, displayPreferences]);
 
   // ─── Filter & Group Timeline ────────────────────────────────────────────────
   const counts = useMemo<Record<FilterType, number>>(() => {
@@ -197,6 +266,7 @@ export function TutorPetDetails() {
       const monthYear = dateObj.toLocaleDateString('pt-BR', {
         month: 'long',
         year: 'numeric',
+        timeZone: displayPreferences.timezone,
       });
       const formattedGroupHeader = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
       if (!groups[formattedGroupHeader]) {
@@ -205,11 +275,11 @@ export function TutorPetDetails() {
       groups[formattedGroupHeader].push(event);
     });
     return groups;
-  }, [filteredEvents]);
+  }, [filteredEvents, displayPreferences.timezone]);
 
   // ─── Early returns (all hooks above) ───────────────────────────────────────
   if (loading) return <PetDetailsSkeleton />;
-  if (error) return <ErrorState message={error} />;
+  if (error) return <ErrorState message={error} onRetry={retry} />;
   if (!pet) return <ErrorState message="Pet não encontrado." />;
 
   const {
@@ -294,7 +364,10 @@ export function TutorPetDetails() {
                             <div className="relative flex items-start gap-4">
                               {/* Category Icon Badge */}
                               <TimelineIcon
-                                icon={event.icon}
+                                type={event.type}
+                                // Backend ainda não manda status; o relógio no
+                                // campo icon é o sinal de agendada (consulta/vacina).
+                                scheduled={event.icon === '⏰'}
                                 tone={event.tone}
                                 title={event.title}
                                 categoryLabel={toneCategoryLabels[event.tone ?? 'neutral']}
@@ -319,15 +392,9 @@ export function TutorPetDetails() {
                                   </div>
                                   <time
                                     dateTime={event.occurredAt}
-                                    className="text-xs text-muted-foreground font-medium tabular-nums"
+                                    className="shrink-0 text-xs text-muted-foreground font-medium tabular-nums"
                                   >
-                                    {(() => {
-                                      const d = new Date(event.occurredAt);
-                                      const datePart = d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
-                                      const timePart = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                                      const cleanDate = datePart.replace(/\s*de\s*/gi, ' ');
-                                      return `${cleanDate} • ${timePart}`;
-                                    })()}
+                                    {formatDateTimeWithPreferences(event.occurredAt, displayPreferences)}
                                   </time>
                                 </div>
 
@@ -341,6 +408,35 @@ export function TutorPetDetails() {
                                   <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
                                     {event.description}
                                   </p>
+                                )}
+
+                                {event.type === 'ATTACHMENT' && (
+                                  <div className="mt-3">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDownloadAttachment(event)}
+                                      disabled={downloadingId === event.id}
+                                      aria-label={`Baixar exame${event.subtitle ? `: ${event.subtitle}` : ''}`}
+                                      className={cn(
+                                        'inline-flex h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3',
+                                        'text-sm font-semibold text-foreground hover:border-primary/40 hover:bg-accent/40',
+                                        'transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70',
+                                        'disabled:cursor-wait disabled:opacity-60 disabled:active:scale-100',
+                                      )}
+                                    >
+                                      {downloadingId === event.id ? (
+                                        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
+                                      ) : (
+                                        <Download className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                                      )}
+                                      {downloadingId === event.id ? 'Baixando…' : 'Baixar exame'}
+                                    </button>
+                                    {downloadErrorId === event.id && (
+                                      <p className="mt-2 text-sm text-destructive" role="alert">
+                                        Não foi possível baixar o exame agora. Tente novamente.
+                                      </p>
+                                    )}
+                                  </div>
                                 )}
 
                                 {event.action && (

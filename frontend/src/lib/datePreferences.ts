@@ -51,6 +51,19 @@ function normalizePreferences(raw: unknown): DisplayPreferences {
   return { timezone, dateFormat }
 }
 
+/**
+ * Valida preferências vindas de fora (ex.: timezone/dateFormat da clínica
+ * no detalhe do pet do tutor) SEM tocar o cache local — esse cache é
+ * global e pertence à sessão principal; a área do tutor aplica as
+ * preferências da clínica localmente, por tela.
+ */
+export function resolveDisplayPreferences(raw: {
+  timezone?: string | null
+  dateFormat?: string | null
+} | null | undefined): DisplayPreferences {
+  return normalizePreferences(raw)
+}
+
 export function getCachedDisplayPreferences(): DisplayPreferences {
   try {
     const stored = localStorage.getItem(CACHE_KEY)
@@ -147,4 +160,35 @@ export function formatDateTimeWithPreferences(
 
   const { hour, minute } = datePartsInTimezone(date, preferences.timezone)
   return `${formatDateWithPreferences(date, preferences)} às ${hour}:${minute}`
+}
+
+/** Hora (HH:mm) no fuso da clínica. Retorna '' para valor ausente/inválido. */
+export function formatTimeWithPreferences(
+  value: Date | string | null | undefined,
+  preferences: DisplayPreferences = getCachedDisplayPreferences(),
+): string {
+  if (!value) return ''
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const { hour, minute } = datePartsInTimezone(date, preferences.timezone)
+  return `${hour}:${minute}`
+}
+
+/** Chave do dia (YYYY-MM-DD) de uma data no fuso da clínica — para agrupar por dia. */
+export function dateKeyInTimezone(
+  value: Date | string,
+  preferences: DisplayPreferences = getCachedDisplayPreferences(),
+): string {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const { day, month, year } = datePartsInTimezone(date, preferences.timezone)
+  return `${year}-${month}-${day}`
+}
+
+/** Hora (0-23) no fuso da clínica, para saudações e cortes do dia. */
+export function hourInTimezone(
+  value: Date,
+  preferences: DisplayPreferences = getCachedDisplayPreferences(),
+): number {
+  return Number(datePartsInTimezone(value, preferences.timezone).hour)
 }

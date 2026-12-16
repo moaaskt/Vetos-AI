@@ -1,6 +1,17 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { api } from '../lib/api';
+import { refreshTutorSession } from '../lib/api';
+import { tutorApi } from '../services/api/tutor';
+import { clearTutorClinicLogoCache } from '../lib/tutorClinicLogo';
+import {
+  TUTOR_ACCESS_TOKEN_KEY,
+  TUTOR_DATA_KEY,
+  TUTOR_REFRESH_TOKEN_KEY,
+  TUTOR_SESSION_EXPIRED_EVENT,
+  clearTutorSession,
+  isTokenUsable,
+} from '../lib/session';
 
 interface Tutor {
   id: string;
@@ -17,63 +28,134 @@ interface TutorAuthContextType {
 
 const TutorAuthContext = createContext<TutorAuthContextType | undefined>(undefined);
 
+function readStoredTutor(): Tutor | null {
+  try {
+    const stored = localStorage.getItem(TUTOR_DATA_KEY);
+    return stored ? (JSON.parse(stored) as Tutor) : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeTutorSession(accessToken: string, refreshToken: string, tutor: Tutor) {
+  localStorage.setItem(TUTOR_ACCESS_TOKEN_KEY, accessToken);
+  localStorage.setItem(TUTOR_REFRESH_TOKEN_KEY, refreshToken);
+  localStorage.setItem(TUTOR_DATA_KEY, JSON.stringify(tutor));
+}
+
 export function TutorAuthProvider({ children }: { children: ReactNode }) {
   const [tutor, setTutor] = useState<Tutor | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const initializeAuth = async () => {
-      const accessToken = localStorage.getItem('tutor_access_token');
-      const refreshToken = localStorage.getItem('tutor_refresh_token');
-      const storedTutor = localStorage.getItem('tutor_data');
+  const logout = useCallback(() => {
+    const refreshToken = localStorage.getItem(TUTOR_REFRESH_TOKEN_KEY);
+    // Saída local imediata; a revogação no backend é best-effort e nunca
+    // bloqueia o logout (endpoint idempotente, só precisa do refreshToken).
+    clearTutorSession();
+    clearTutorClinicLogoCache();
+    setTutor(null);
+    setIsAuthenticated(false);
+    if (refreshToken) {
+      tutorApi.logout(refreshToken).catch(() => {
+        // Sem rede/servidor: a sessão local já foi encerrada.
+      });
+    }
+  }, []);
 
-      if (accessToken && storedTutor) {
-        setTutor(JSON.parse(storedTutor));
-        setIsAuthenticated(true);
-      } else if (refreshToken) {
-        try {
-          const response = await api.post('/tutor/auth/refresh', { refreshToken });
-          const { accessToken: newAccess, refreshToken: newRefresh, tutor: newTutor } = response.data;
-          
-          localStorage.setItem('tutor_access_token', newAccess);
-          localStorage.setItem('tutor_refresh_token', newRefresh);
-          localStorage.setItem('tutor_data', JSON.stringify(newTutor));
-          
-          setTutor(newTutor);
+  const loginWithToken = useCallback(
+    (accessToken: string, refreshToken: string, tutorData: Tutor) => {
+      storeTutorSession(accessToken, refreshToken, tutorData);
+      setTutor(tutorData);
+      setIsAuthenticated(true);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const initializeAuth = async () => {
+      const accessToken = localStorage.getItem(TUTOR_ACCESS_TOKEN_KEY);
+      const refreshToken = localStorage.getItem(TUTOR_REFRESH_TOKEN_KEY);
+      const storedTutor = readStoredTutor();
+
+      // Access token do tutor dura 15 min: existir no localStorage não basta.
+      // Vencido/ilegível, tenta o refresh (30 dias) antes de considerar logado.
+      if (isTokenUsable(accessToken) && storedTutor) {
+        if (!cancelled) {
+          setTutor(storedTutor);
           setIsAuthenticated(true);
-        } catch (error) {
-          console.error('Failed to refresh tutor token', error);
-          logout();
+          setIsLoading(false);
         }
+        return;
       }
-      setIsLoading(false);
+
+      if (refreshToken) {
+        try {
+          // Single-flight compartilhado com o interceptor (lib/api.ts): o
+          // StrictMode em dev roda este efeito 2×, mas só sai uma chamada de
+          // refresh por refreshToken e a sessão rotacionada é gravada uma
+          // única vez lá dentro — aqui só refletimos o resultado no estado.
+          const refreshed = await refreshTutorSession();
+          const currentRefreshToken = localStorage.getItem(TUTOR_REFRESH_TOKEN_KEY);
+          const sessionStillCurrent =
+            currentRefreshToken === refreshToken ||
+            (refreshed.refreshToken !== undefined &&
+              currentRefreshToken === refreshed.refreshToken);
+          if (!cancelled && sessionStillCurrent) {
+            setTutor(refreshed.tutor ?? readStoredTutor());
+            setIsAuthenticated(true);
+          }
+        } catch {
+          // Refresh recusado/expirado: sessão encerrada, volta ao login. Só
+          // limpa/derruba se a sessão armazenada ainda é a que falhou (ou já
+          // foi limpa pela montagem irmã do StrictMode); um login novo feito
+          // durante a renovação não pode ser apagado por este catch.
+          const currentRefreshToken = localStorage.getItem(TUTOR_REFRESH_TOKEN_KEY);
+          if (currentRefreshToken === refreshToken) {
+            clearTutorSession();
+          }
+          if (!cancelled && (currentRefreshToken === refreshToken || currentRefreshToken === null)) {
+            setTutor(null);
+            setIsAuthenticated(false);
+          }
+        }
+      } else if (accessToken || storedTutor) {
+        // Resíduo de sessão vencida sem refresh: limpa para não cair em
+        // tela autenticada quebrada (saudação vazia, lista zerada).
+        clearTutorSession();
+      }
+
+      if (!cancelled) {
+        setIsLoading(false);
+      }
     };
 
     initializeAuth();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const loginWithToken = (accessToken: string, refreshToken: string, tutorData: Tutor) => {
-    localStorage.setItem('tutor_access_token', accessToken);
-    localStorage.setItem('tutor_refresh_token', refreshToken);
-    localStorage.setItem('tutor_data', JSON.stringify(tutorData));
-    setTutor(tutorData);
-    setIsAuthenticated(true);
-  };
+  // 401 sem refresh válido (interceptor em lib/api.ts): derruba o estado e a
+  // rota protegida redireciona para /tutor/login, sem tocar na sessão principal.
+  useEffect(() => {
+    const onSessionExpired = () => {
+      setTutor(null);
+      setIsAuthenticated(false);
+      setIsLoading(false);
+    };
+    window.addEventListener(TUTOR_SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(TUTOR_SESSION_EXPIRED_EVENT, onSessionExpired);
+  }, []);
 
-  const logout = () => {
-    localStorage.removeItem('tutor_access_token');
-    localStorage.removeItem('tutor_refresh_token');
-    localStorage.removeItem('tutor_data');
-    setTutor(null);
-    setIsAuthenticated(false);
-  };
-
-  return (
-    <TutorAuthContext.Provider value={{ tutor, isAuthenticated, isLoading, loginWithToken, logout }}>
-      {children}
-    </TutorAuthContext.Provider>
+  const value = useMemo(
+    () => ({ tutor, isAuthenticated, isLoading, loginWithToken, logout }),
+    [tutor, isAuthenticated, isLoading, loginWithToken, logout],
   );
+
+  return <TutorAuthContext.Provider value={value}>{children}</TutorAuthContext.Provider>;
 }
 
 export function useTutorAuth() {

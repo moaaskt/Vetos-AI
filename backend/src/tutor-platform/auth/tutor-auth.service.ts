@@ -1,8 +1,23 @@
-import { Injectable, BadRequestException, UnauthorizedException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  UnauthorizedException,
+  Logger,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { JwtService } from '@nestjs/jwt';
 import * as crypto from 'crypto';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 @Injectable()
 export class TutorAuthService {
@@ -18,14 +33,17 @@ export class TutorAuthService {
    * Solicita um Magic Link via e-mail (SMTP) vinculando o Client ao TutorIdentity se necessário.
    */
   async requestMagicLink(email: string): Promise<{ success: boolean; message: string }> {
+    if (typeof email !== 'string' || !email.trim()) {
+      throw new BadRequestException('Informe um e-mail válido.');
+    }
     const cleanEmail = email.trim().toLowerCase();
 
     // 1. Buscar Clients vinculados ao e-mail informado (seja primário ou alternativo)
     const clients = await this.prisma.client.findMany({
       where: {
         OR: [
-          { email: cleanEmail },
-          { emailAlt: cleanEmail },
+          { email: { equals: cleanEmail, mode: 'insensitive' } },
+          { emailAlt: { equals: cleanEmail, mode: 'insensitive' } },
         ],
       },
       orderBy: {
@@ -70,7 +88,13 @@ export class TutorAuthService {
       }
     }
 
-    // 4. Gerar Magic Link Token
+    // 4. Invalida links anteriores ainda não usados: só o mais recente vale.
+    await this.prisma.tutorPortalToken.updateMany({
+      where: { tutorIdentityId: tutorIdentity.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+
+    // 5. Gerar Magic Link Token
     const plainToken = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(plainToken).digest('hex');
     const expiresAt = new Date();
@@ -85,7 +109,7 @@ export class TutorAuthService {
       },
     });
 
-    // 5. Disparar notificação via E-mail
+    // 6. Disparar notificação via E-mail
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
     const magicLinkUrl = `${frontendUrl}/tutor/auth/verify?token=${plainToken}`;
 
@@ -101,7 +125,7 @@ export class TutorAuthService {
       htmlBody: `
 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
   <h2 style="color: #059669; border-bottom: 2px solid #059669; padding-bottom: 10px;">VetOS AI</h2>
-  <p>Olá, <strong>${tutorIdentity.name}</strong>,</p>
+  <p>Olá, <strong>${escapeHtml(tutorIdentity.name)}</strong>,</p>
   <p>Acesse a plataforma do tutor para acompanhar a saúde dos seus pets.</p>
   <div style="margin: 30px 0; text-align: center;">
     <a href="${magicLinkUrl}" style="background-color: #059669; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Acessar Portal do Tutor</a>
@@ -121,9 +145,46 @@ export class TutorAuthService {
   }
 
   /**
+   * Sessão de demonstração do portal do tutor (projeto de portfólio, mesmo
+   * espírito dos botões rápidos Admin/SuperAdmin da tela de login).
+   *
+   * Segurança: nenhum parâmetro é aceito — o tutor é designado aqui no
+   * servidor (DEMO_TUTOR_EMAIL, padrão o tutor do seed demo) e só emite
+   * sessão se essa identidade existir E tiver cliente com pet cadastrado.
+   * Não gera magic link reutilizável nem toca no fluxo real de acesso;
+   * a sessão emitida é a mesma do portal (access 15 min + refresh rotativo),
+   * escopada aos pets desse tutor pelo guard, que deriva o escopo do banco.
+   */
+  async createDemoSession() {
+    const demoEmail = (process.env.DEMO_TUTOR_EMAIL || 'joao.silva@demo.com')
+      .trim()
+      .toLowerCase();
+
+    const tutorIdentity = await this.prisma.tutorIdentity.findUnique({
+      where: { primaryEmail: demoEmail },
+    });
+    if (!tutorIdentity) {
+      throw new NotFoundException('Demonstração do tutor indisponível.');
+    }
+
+    const clientsWithPets = await this.prisma.client.findMany({
+      where: { tutorIdentityId: tutorIdentity.id, pets: { some: {} } },
+      select: { id: true },
+    });
+    if (clientsWithPets.length === 0) {
+      throw new NotFoundException('Demonstração do tutor indisponível.');
+    }
+
+    return this.createTutorSession(tutorIdentity.id, tutorIdentity.publicId);
+  }
+
+  /**
    * Valida o token do Magic Link e emite tokens de sessão (JWT + Refresh Token)
    */
   async verifyMagicLink(plainToken: string, ip?: string, userAgent?: string) {
+    if (typeof plainToken !== 'string' || !plainToken) {
+      throw new BadRequestException('Link de acesso inválido.');
+    }
     const tokenHash = crypto.createHash('sha256').update(plainToken).digest('hex');
 
     // 1. Buscar token correspondente
@@ -144,11 +205,15 @@ export class TutorAuthService {
       throw new BadRequestException('Este link de acesso expirou.');
     }
 
-    // 2. Marcar token como utilizado
-    await this.prisma.tutorPortalToken.update({
-      where: { id: portalToken.id },
+    // 2. Reivindica o token atomicamente (uso único mesmo sob concorrência):
+    // só quem transformar usedAt null -> agora emite sessão.
+    const claimed = await this.prisma.tutorPortalToken.updateMany({
+      where: { id: portalToken.id, usedAt: null, expiresAt: { gt: new Date() } },
       data: { usedAt: new Date() },
     });
+    if (claimed.count === 0) {
+      throw new BadRequestException('Este link de acesso já foi utilizado.');
+    }
 
     // 3. Gerar tokens de sessão
     return this.createTutorSession(portalToken.tutorIdentityId, portalToken.tutorIdentity.publicId);
@@ -158,6 +223,9 @@ export class TutorAuthService {
    * Renova o Access Token com base em um Refresh Token válido
    */
   async refreshSession(plainRefreshToken: string) {
+    if (typeof plainRefreshToken !== 'string' || !plainRefreshToken) {
+      throw new UnauthorizedException('Sessão inválida.');
+    }
     const refreshTokenHash = crypto.createHash('sha256').update(plainRefreshToken).digest('hex');
 
     const session = await this.prisma.tutorSession.findUnique({
@@ -177,14 +245,35 @@ export class TutorAuthService {
       throw new UnauthorizedException('Sessão expirada.');
     }
 
-    // Atualiza o lastUsedAt da sessão
-    await this.prisma.tutorSession.update({
-      where: { id: session.id },
-      data: { lastUsedAt: new Date() },
+    // Rotação: revoga atomicamente a sessão apresentada e emite um par novo.
+    // Um refresh token vazado morre no primeiro uso legítimo (e vice-versa).
+    const rotated = await this.prisma.tutorSession.updateMany({
+      where: { id: session.id, revokedAt: null, expiresAt: { gt: new Date() } },
+      data: { revokedAt: new Date(), lastUsedAt: new Date() },
     });
+    if (rotated.count === 0) {
+      throw new UnauthorizedException('Sessão inválida.');
+    }
 
-    // Gera um novo par de tokens
     return this.createTutorSession(session.tutorIdentityId, session.tutorIdentity.publicId);
+  }
+
+  /**
+   * Revoga a sessão do refresh token apresentado. Idempotente e genérico:
+   * não revela se o token existia.
+   */
+  async logout(plainRefreshToken: string): Promise<{ success: boolean }> {
+    if (typeof plainRefreshToken === 'string' && plainRefreshToken) {
+      const refreshTokenHash = crypto
+        .createHash('sha256')
+        .update(plainRefreshToken)
+        .digest('hex');
+      await this.prisma.tutorSession.updateMany({
+        where: { refreshTokenHash, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+    return { success: true };
   }
 
   /**

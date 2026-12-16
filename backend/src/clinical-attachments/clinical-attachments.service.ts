@@ -35,6 +35,7 @@ export class ClinicalAttachmentsService {
     uploadedById?: string,
     clinicalRecordId?: string,
     notes?: string,
+    visibleToTutor?: boolean,
   ) {
     // 1. Validar posse do tenant para o Pet
     await this.validatePetClinic(clinicId, petId);
@@ -77,6 +78,7 @@ export class ClinicalAttachmentsService {
         storagePath: storageKey,
         uploadedById: uploadedById || null,
         notes: notes || null,
+        visibleToTutor: visibleToTutor === true,
       },
     });
   }
@@ -121,6 +123,21 @@ export class ClinicalAttachmentsService {
       mimeType: attachment.mimeType,
       originalFileName: attachment.originalFileName,
     };
+  }
+
+  /** Liga/desliga a visibilidade do anexo na área do tutor (escopado à clínica). */
+  async setTutorVisibility(clinicId: string, id: string, visibleToTutor: boolean) {
+    const updated = await this.prisma.clinicalAttachment.updateMany({
+      where: { id, clinicId },
+      data: { visibleToTutor: visibleToTutor === true },
+    });
+    if (updated.count === 0) {
+      throw new NotFoundException('Anexo clínico não encontrado ou acesso não autorizado.');
+    }
+    const attachment = await this.prisma.clinicalAttachment.findFirst({
+      where: { id, clinicId },
+    });
+    return { ...attachment, fileSize: Number(attachment!.fileSize) };
   }
 
   async remove(clinicId: string, id: string) {

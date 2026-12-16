@@ -1,7 +1,29 @@
-import { Controller, Get, Post, Param, Body, Ip, Headers, Req, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, Ip, Headers, Req, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { PrismaService } from '../prisma/prisma.service';
 import { DocumentStatus } from '@prisma/client';
 import { ConsentTermsService } from '../consent-terms/consent-terms.service';
+
+/**
+ * Documento público por hash (link compartilhado com o tutor).
+ * O hash é a credencial de leitura, então as respostas usam select
+ * explícito (whitelist): nada de client completo (CPF/RG/endereço/
+ * contatos), clínica completa (preferências/assinatura) nem ids internos
+ * de vínculo. Os campos de auditoria da assinatura do tutor
+ * (nome/CPF/IP/user-agent) são mantidos de propósito: são o comprovante
+ * exibido na página pública do termo.
+ */
+const PUBLIC_CLINIC_SELECT = {
+  select: {
+    name: true,
+    phone: true,
+    email: true,
+    website: true,
+    address: true,
+    city: true,
+    state: true,
+  },
+} as const;
 
 @Controller('verify')
 export class VerificationController {
@@ -10,6 +32,7 @@ export class VerificationController {
     private readonly consentTermsService: ConsentTermsService,
   ) {}
 
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
   @Get(':hash')
   async verify(@Param('hash') hash: string) {
     // 1. Busca primeiro em receitas médicas assinadas
@@ -18,9 +41,10 @@ export class VerificationController {
         documentHash: hash,
         status: DocumentStatus.SIGNED,
       },
-      include: {
-        pet: true,
-        clinic: true,
+      select: {
+        signedAt: true,
+        pet: { select: { name: true } },
+        clinic: { select: { name: true } },
       },
     });
 
@@ -41,9 +65,10 @@ export class VerificationController {
         documentHash: hash,
         status: DocumentStatus.SIGNED,
       },
-      include: {
-        pet: true,
-        clinic: true,
+      select: {
+        signedAt: true,
+        pet: { select: { name: true } },
+        clinic: { select: { name: true } },
       },
     });
 
@@ -62,6 +87,7 @@ export class VerificationController {
     throw new NotFoundException('Documento não encontrado ou inválido.');
   }
 
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
   @Get(':hash/details')
   async getDetails(@Param('hash') hash: string) {
     // 1. Busca em receitas médicas assinadas
@@ -70,13 +96,29 @@ export class VerificationController {
         documentHash: hash,
         status: DocumentStatus.SIGNED,
       },
-      include: {
+      select: {
+        id: true,
+        medicamento: true,
+        dosagem: true,
+        frequencia: true,
+        duracao: true,
+        viaAdministracao: true,
+        observacoes: true,
+        status: true,
+        documentHash: true,
+        signedAt: true,
+        verificationUrl: true,
+        verificationQrCode: true,
+        petId: true,
         pet: {
-          include: {
-            client: true,
+          select: {
+            name: true,
+            species: true,
+            breed: true,
+            client: { select: { name: true } },
           },
         },
-        clinic: true,
+        clinic: PUBLIC_CLINIC_SELECT,
       },
     });
 
@@ -93,13 +135,30 @@ export class VerificationController {
         documentHash: hash,
         status: DocumentStatus.SIGNED,
       },
-      include: {
+      select: {
+        id: true,
+        finalText: true,
+        status: true,
+        documentHash: true,
+        signedAt: true,
+        verificationUrl: true,
+        verificationQrCode: true,
+        tutorSigned: true,
+        tutorSignedAt: true,
+        tutorSignatureName: true,
+        tutorSignatureCpf: true,
+        tutorSignatureIp: true,
+        tutorSignatureUserAgent: true,
+        petId: true,
         pet: {
-          include: {
-            client: true,
+          select: {
+            name: true,
+            species: true,
+            breed: true,
+            client: { select: { name: true } },
           },
         },
-        clinic: true,
+        clinic: PUBLIC_CLINIC_SELECT,
       },
     });
 
@@ -113,6 +172,7 @@ export class VerificationController {
     throw new NotFoundException('Documento não encontrado ou inválido.');
   }
 
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post(':hash/tutor-sign')
   async tutorSign(
     @Param('hash') hash: string,
@@ -121,9 +181,19 @@ export class VerificationController {
     @Headers('user-agent') userAgent: string,
     @Req() req: any,
   ) {
+    if (
+      !body ||
+      typeof body.name !== 'string' ||
+      !body.name.trim() ||
+      body.name.length > 200 ||
+      typeof body.cpf !== 'string' ||
+      !body.cpf.trim()
+    ) {
+      throw new BadRequestException('Informe nome e CPF do tutor.');
+    }
     const realIp = req.headers['x-forwarded-for'] || ip || req.socket.remoteAddress;
     return this.consentTermsService.tutorSign(hash, {
-      name: body.name,
+      name: body.name.trim(),
       cpf: body.cpf,
       ip: typeof realIp === 'string' ? realIp.split(',')[0].trim() : realIp,
       userAgent: userAgent || '',

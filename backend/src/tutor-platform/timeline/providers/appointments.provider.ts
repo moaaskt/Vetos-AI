@@ -13,7 +13,7 @@ export class AppointmentsProvider implements TimelineProvider {
         petId,
         status: { in: ['COMPLETED', 'SCHEDULED'] }
       },
-      include: { clinic: true },
+      select: { id: true, date: true, reason: true, status: true, clinic: { select: { name: true } } },
     });
 
     return appointments.map((appt) => {
