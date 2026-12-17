@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
-  PawPrint,
   User,
   Mail,
   Phone,
@@ -26,6 +25,8 @@ import {
   Lock,
   Printer,
   Sparkles,
+  Camera,
+  Loader2,
 } from 'lucide-react'
 import { api, type Pet, type VaccineRecord, type ClinicalAttachment } from '../lib/api'
 
@@ -41,6 +42,9 @@ import { Input } from '../components/ui/input'
 import { getSpeciesLabel, normalizeSpecies } from './Pets'
 import { AttachmentsTab } from '../components/pet-details/AttachmentsTab'
 import { AnamnesisCopilotModal } from '../components/clinical/AnamnesisCopilotModal'
+import { PetAvatar } from '../components/PetAvatar'
+import { invalidatePetPhotoCache } from '../lib/petPhoto'
+import { extractApiErrorMessage, petPhotoApi, validateImageFile } from '../api/settings'
 
 
 type TimelineItem = {
@@ -56,6 +60,12 @@ type TimelineItem = {
 export function PetDetails() {
   const { id } = useParams<{ id: string }>()
   const [pet, setPet] = useState<Pet | null>(null)
+
+  // Foto do animal (cabeçalho do prontuário)
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null)
+  const [photoProgress, setPhotoProgress] = useState<number | null>(null)
+  const [isRemovingPhoto, setIsRemovingPhoto] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -194,6 +204,66 @@ export function PetDetails() {
       await loadAttachments()
     } catch {
       setError('Falha ao remover anexo.')
+    }
+  }
+
+
+  async function handlePetPhotoSelected(file: File | undefined) {
+    if (!id || !file) return
+    const validationError = validateImageFile(file)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+    const previewUrl = URL.createObjectURL(file)
+    setPhotoPreviewUrl(previewUrl)
+    setPhotoProgress(0)
+    setError('')
+    try {
+      const result = (await petPhotoApi.upload(id, file, {
+        onProgress: setPhotoProgress,
+      })) as { photoKey?: string; hasPhoto?: boolean; pet?: Pet } | null
+      invalidatePetPhotoCache(id)
+      setPet((current) =>
+        current
+          ? {
+              ...current,
+              hasPhoto: true,
+              photoKey: result?.photoKey ?? result?.pet?.photoKey ?? current.photoKey,
+            }
+          : current,
+      )
+    } catch (uploadError) {
+      URL.revokeObjectURL(previewUrl)
+      setPhotoPreviewUrl(null)
+      setError(
+        extractApiErrorMessage(uploadError, 'Não foi possível enviar a foto do animal.'),
+      )
+    } finally {
+      setPhotoProgress(null)
+      if (photoInputRef.current) photoInputRef.current.value = ''
+    }
+  }
+
+  async function handleRemovePetPhoto() {
+    if (!id) return
+    if (!confirm('Remover a foto deste animal?')) return
+    setIsRemovingPhoto(true)
+    setError('')
+    try {
+      await petPhotoApi.remove(id)
+      invalidatePetPhotoCache(id)
+      if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl)
+      setPhotoPreviewUrl(null)
+      setPet((current) =>
+        current ? { ...current, hasPhoto: false, photoKey: null } : current,
+      )
+    } catch (removeError) {
+      setError(
+        extractApiErrorMessage(removeError, 'Não foi possível remover a foto do animal.'),
+      )
+    } finally {
+      setIsRemovingPhoto(false)
     }
   }
 
@@ -649,24 +719,24 @@ export function PetDetails() {
   function getStatusLabel(status?: string) {
     switch (status) {
       case 'SCHEDULED':
-        return { text: 'Agendada', class: 'bg-blue-500/10 text-blue-400 border-blue-500/20' }
+        return { text: 'Agendada', class: 'badge-primary' }
       case 'COMPLETED':
-        return { text: 'Realizada', class: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' }
+        return { text: 'Realizada', class: 'badge-success' }
       case 'CANCELLED':
-        return { text: 'Cancelada', class: 'bg-rose-500/10 text-rose-400 border-rose-500/20' }
+        return { text: 'Cancelada', class: 'badge-danger' }
       default:
-        return { text: 'Pendente', class: 'bg-slate-500/10 text-slate-400 border-slate-500/20' }
+        return { text: 'Pendente', class: 'badge-neutral' }
     }
   }
 
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <Skeleton className="h-12 w-32 bg-card" />
-        <Skeleton className="h-44 w-full rounded-2xl bg-card" />
+        <Skeleton className="h-9 w-44 rounded-lg bg-muted" />
+        <Skeleton className="h-44 w-full rounded-lg bg-muted" />
         <div className="grid gap-6 md:grid-cols-3">
-          <Skeleton className="h-96 md:col-span-2 rounded-2xl bg-card" />
-          <Skeleton className="h-96 rounded-2xl bg-card" />
+          <Skeleton className="h-96 md:col-span-2 rounded-lg bg-muted" />
+          <Skeleton className="h-96 rounded-lg bg-muted" />
         </div>
       </div>
     )
@@ -674,24 +744,24 @@ export function PetDetails() {
 
   if (!pet) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 space-y-4">
-        <AlertCircle className="h-14 w-14 text-rose-500" />
-        <h2 className="text-xl font-bold text-foreground">Paciente não localizado</h2>
-        <p className="text-muted-foreground text-sm">O prontuário pode ter sido removido ou pertence a outro tenant.</p>
+      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
+        <AlertCircle className="h-10 w-10 text-destructive" aria-hidden="true" />
+        <h2 className="mt-4 font-heading text-lg font-semibold tracking-tight text-foreground">Paciente não localizado</h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">O prontuário pode ter sido removido ou pertence a outro tenant.</p>
         <Link to="/pets">
-          <Button className="bg-primary text-primary-foreground font-semibold">Voltar para Pacientes</Button>
+          <Button className="mt-5 h-10">Voltar para pacientes</Button>
         </Link>
       </div>
     )
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in-0 duration-500 text-foreground font-medium">
+    <div className="space-y-6 text-foreground">
       {/* Botão de Voltar */}
       <div className="flex items-center justify-between">
-        <Link to="/pets" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground font-bold transition-colors">
-          <ArrowLeft className="h-4 w-4" />
-          Voltar para Pacientes
+        <Link to="/pets" className="-ml-2 inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Voltar para pacientes
         </Link>
         <div className="flex items-center gap-2">
           {/* Dropdown de Impressão Centralizado */}
@@ -700,29 +770,29 @@ export function PetDetails() {
               onClick={() => setIsPrintDropdownOpen(!isPrintDropdownOpen)}
               variant="outline"
               size="sm"
-              className="font-bold gap-1.5 text-xs h-8 border-border bg-card"
+              className="h-9 gap-1.5 text-sm font-medium" aria-expanded={isPrintDropdownOpen}
             >
-              <Printer className="h-3.5 w-3.5 text-primary" />
+              <Printer className="h-4 w-4 text-primary" aria-hidden="true" />
               Imprimir
             </Button>
             {isPrintDropdownOpen && (
-              <div className="absolute right-0 mt-1.5 w-56 rounded-lg border border-border bg-card p-1 shadow-lg z-50 animate-in fade-in-0 slide-in-from-top-1 duration-200">
+              <div className="absolute right-0 z-50 mt-1.5 w-64 rounded-lg border border-border bg-popover p-1 shadow-sm">
                 <button
                   type="button"
                   onClick={() => {
                     setIsPrintDropdownOpen(false)
                     handleOpenPrintPreview(pet, 'prontuario')
                   }}
-                  className="w-full text-left px-3 py-2 rounded-md hover:bg-muted text-xs font-semibold flex items-center gap-2 text-foreground"
+                  className="flex min-h-9 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-foreground transition-[background-color,color] duration-150 ease-out-strong hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                 >
-                  <ClipboardList className="h-3.5 w-3.5 text-primary" />
+                  <ClipboardList className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   Prontuário Completo
                 </button>
                 
-                <div className="h-px bg-border/60 my-1" />
-                <div className="px-3 py-1 text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Receitas</div>
+                <div className="my-1 h-px bg-border" />
+                <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">Receitas</div>
                 {(!pet?.prescriptions || pet.prescriptions.length === 0) ? (
-                  <div className="px-3 py-1.5 text-[11px] text-muted-foreground italic">Nenhuma receita emitida</div>
+                  <div className="px-3 py-1.5 text-xs text-muted-foreground">Nenhuma receita emitida</div>
                 ) : (
                   pet.prescriptions.map((presc) => (
                     <button
@@ -732,18 +802,18 @@ export function PetDetails() {
                         setIsPrintDropdownOpen(false)
                         handleOpenPrintPreview(presc, 'prescription')
                       }}
-                      className="w-full text-left px-3 py-1.5 rounded-md hover:bg-muted text-[11px] font-medium truncate flex items-center gap-1.5 text-foreground"
+                      className="flex min-h-9 w-full items-center gap-2 truncate rounded-md px-3 py-1.5 text-left text-sm text-foreground transition-[background-color,color] duration-150 ease-out-strong hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                     >
-                      <span className="text-xs">💊</span>
+                      <Pill className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <span className="truncate">{presc.medicamento} ({presc.status === 'SIGNED' ? 'Assinada' : 'Rascunho'})</span>
                     </button>
                   ))
                 )}
 
-                <div className="h-px bg-border/60 my-1" />
-                <div className="px-3 py-1 text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Termos</div>
+                <div className="my-1 h-px bg-border" />
+                <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">Termos</div>
                 {(!pet?.consentTerms || pet.consentTerms.length === 0) ? (
-                  <div className="px-3 py-1.5 text-[11px] text-muted-foreground italic">Nenhum termo assinado</div>
+                  <div className="px-3 py-1.5 text-xs text-muted-foreground">Nenhum termo assinado</div>
                 ) : (
                   pet.consentTerms.map((term) => (
                     <button
@@ -753,9 +823,9 @@ export function PetDetails() {
                         setIsPrintDropdownOpen(false)
                         handleOpenPrintPreview(term, 'consentTerm')
                       }}
-                      className="w-full text-left px-3 py-1.5 rounded-md hover:bg-muted text-[11px] font-medium truncate flex items-center gap-1.5 text-foreground"
+                      className="flex min-h-9 w-full items-center gap-2 truncate rounded-md px-3 py-1.5 text-left text-sm text-foreground transition-[background-color,color] duration-150 ease-out-strong hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                     >
-                      <span className="text-xs">📄</span>
+                      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <span className="truncate">{term.finalText.substring(0, 25)}... ({term.status === 'SIGNED' ? 'Assinado' : 'Rascunho'})</span>
                     </button>
                   ))
@@ -764,53 +834,108 @@ export function PetDetails() {
             )}
           </div>
 
-          <Button onClick={loadPetData} variant="ghost" size="icon" title="Atualizar dados" className="h-8 w-8 text-muted-foreground hover:text-foreground">
+          <Button onClick={loadPetData} variant="ghost" size="icon" title="Atualizar dados" aria-label="Atualizar dados" className="h-9 w-9 text-muted-foreground hover:text-foreground">
             <RefreshCw className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
       {error && (
-        <div className="flex items-center gap-3 rounded-xl bg-destructive/15 border border-destructive/30 px-5 py-4 text-sm text-destructive-foreground shadow-sm">
+        <div role="alert" className="flex items-center gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
           <AlertCircle className="h-5 w-5 shrink-0 text-destructive" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Premium Patient Profile Header */}
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        {/* Decorative Top Gradient bar */}
-        <div className="h-2 w-full bg-gradient-to-r from-primary via-indigo-500 to-primary/80" />
-        
-        <div className="p-6 md:p-8 flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-8">
-          {/* Avatar Premium */}
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/10 to-indigo-500/10 border border-primary/20 text-primary shadow-sm font-bold">
-            <PawPrint className="h-10 w-10 text-primary" />
+      {/* Cabeçalho do paciente */}
+      <div className="rounded-lg border border-border bg-card">
+        <div className="flex flex-col items-center gap-5 p-5 sm:p-6 md:flex-row md:items-start">
+          <div className="flex shrink-0 flex-col items-center gap-2.5">
+            <PetAvatar
+              petId={pet.id}
+              name={pet.name}
+              photoKey={pet.photoKey}
+              hasPhoto={pet.hasPhoto}
+              srcOverride={photoPreviewUrl}
+              className="h-24 w-24 rounded-lg"
+              textClassName="text-3xl"
+            />
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={photoProgress !== null}
+                onClick={() => photoInputRef.current?.click()}
+              >
+                {photoProgress !== null ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {pet.hasPhoto || pet.photoKey || photoPreviewUrl ? 'Trocar foto' : 'Adicionar foto'}
+              </Button>
+              {(pet.hasPhoto || pet.photoKey || photoPreviewUrl) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
+                  disabled={isRemovingPhoto || photoProgress !== null}
+                  onClick={handleRemovePetPhoto}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isRemovingPhoto ? 'Removendo...' : 'Remover'}
+                </Button>
+              )}
+            </div>
+            {photoProgress !== null && (
+              <div className="w-24 space-y-1" role="status" aria-live="polite">
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full solid-primary transition-[width] duration-150 ease-out-strong"
+                    style={{ width: `${photoProgress}%` }}
+                  />
+                </div>
+                <p className="text-center text-xs text-muted-foreground tabular-nums">
+                  Enviando... {photoProgress}%
+                </p>
+              </div>
+            )}
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              aria-label={`Selecionar foto de ${pet.name}`}
+              onChange={(event) => handlePetPhotoSelected(event.target.files?.[0])}
+            />
           </div>
 
           {/* Dados do Paciente */}
-          <div className="flex-1 text-center md:text-left space-y-4">
+          <div className="min-w-0 flex-1 space-y-4 text-center md:text-left">
             <div className="space-y-1">
-              <h1 className="text-3xl font-extrabold tracking-tight text-foreground flex flex-col md:flex-row md:items-center justify-center md:justify-start gap-2 md:gap-3">
+              <h1 className="flex flex-col items-center justify-center gap-2 font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground md:flex-row md:justify-start md:gap-3">
                 {pet.name}
-                <span className="inline-flex items-center justify-center rounded-full bg-primary/10 border border-primary/20 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-primary self-center">
+                <span className="inline-flex shrink-0 items-center justify-center rounded-full badge-primary px-2.5 py-0.5 text-xs font-medium">
                   {getSpeciesLabel(pet.species)}
                 </span>
               </h1>
               
-              <div className="flex flex-wrap justify-center md:justify-start gap-x-4 gap-y-1.5 text-sm text-muted-foreground font-semibold">
+              <div className="flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-sm text-muted-foreground md:justify-start">
                 <span className="flex items-center gap-1.5">
-                  <Tag className="h-4 w-4 text-primary shrink-0" />
-                  Raça: <strong className="text-foreground">{pet.breed || 'Não especificada'}</strong>
+                  <Tag className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  Raça: <strong className="font-semibold text-foreground tabular-nums">{pet.breed || 'Não especificada'}</strong>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Cake className="h-4 w-4 text-primary shrink-0" />
-                  Idade: <strong className="text-foreground">{pet.age !== null && pet.age !== undefined ? `${pet.age} ${pet.age === 1 ? 'ano' : 'anos'}` : 'Desconhecida'}</strong>
+                  <Cake className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  Idade: <strong className="font-semibold text-foreground tabular-nums">{pet.age !== null && pet.age !== undefined ? `${pet.age} ${pet.age === 1 ? 'ano' : 'anos'}` : 'Desconhecida'}</strong>
                 </span>
                 {pet.weightRecords && pet.weightRecords.length > 0 && (
                   <span className="flex items-center gap-1.5">
-                    <Scale className="h-4 w-4 text-primary shrink-0" />
-                    Peso Atual: <strong className="text-foreground">{pet.weightRecords[0].weight} kg</strong>
+                    <Scale className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    Peso atual: <strong className="font-semibold text-foreground tabular-nums">{pet.weightRecords[0].weight} kg</strong>
                   </span>
                 )}
               </div>
@@ -818,23 +943,23 @@ export function PetDetails() {
 
             {/* Ficha de Tutor */}
             {pet.client && (
-              <div className="inline-flex flex-col md:flex-row md:items-center gap-4 bg-muted/30 border border-border/60 rounded-xl px-5 py-4 w-full max-w-2xl text-left">
-                <div className="flex items-center gap-2.5 text-xs text-muted-foreground uppercase tracking-wider font-bold border-b md:border-b-0 md:border-r border-border/80 pb-2 md:pb-0 md:pr-4">
-                  <User className="h-4 w-4 text-primary" />
-                  Tutor Responsável
+              <div className="flex w-full max-w-2xl flex-col gap-3 rounded-lg border border-border bg-background px-4 py-3.5 text-left md:flex-row md:items-center md:gap-4">
+                <div className="flex shrink-0 items-center gap-2 border-b border-border pb-2 text-sm font-medium text-muted-foreground md:border-b-0 md:border-r md:pb-0 md:pr-4">
+                  <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  Tutor responsável
                 </div>
                 <div className="space-y-1 flex-1">
-                  <p className="text-sm font-bold text-foreground">{pet.client.name}</p>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground font-semibold">
+                  <p className="text-sm font-semibold text-foreground">{pet.client.name}</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     {pet.client.email && (
                       <span className="flex items-center gap-1">
-                        <Mail className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         {pet.client.email}
                       </span>
                     )}
                     {pet.client.phone && (
                       <span className="flex items-center gap-1">
-                        <Phone className="h-3.5 w-3.5 text-primary shrink-0" />
+                        <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         {pet.client.phone}
                       </span>
                     )}
@@ -851,60 +976,63 @@ export function PetDetails() {
         {/* Coluna da Linha do Tempo (2/3) */}
         <div className="md:col-span-2 space-y-6">
           {/* Navegação de Abas */}
-          <div className="flex border-b border-border/80">
+          <div className="flex border-b border-border" role="tablist" aria-label="Seções do prontuário">
             <button
+              role="tab"
+              aria-selected={activeTab === 'timeline'}
               onClick={() => setActiveTab('timeline')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition-all cursor-pointer ${
+              className={`-mb-px flex min-h-11 cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] ${
                 activeTab === 'timeline'
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               <ClipboardList className="h-4 w-4" />
-              Histórico Clínico
+              Histórico clínico
             </button>
             <button
+              role="tab"
+              aria-selected={activeTab === 'attachments'}
               onClick={() => setActiveTab('attachments')}
-              className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition-all cursor-pointer ${
+              className={`-mb-px flex min-h-11 cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] ${
                 activeTab === 'attachments'
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               <FileText className="h-4 w-4" />
-              Exames e Anexos
+              Exames e anexos
             </button>
           </div>
 
           {activeTab === 'timeline' ? (
             <Card className="border-border bg-card">
-              <CardContent className="p-6 space-y-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
+              <CardContent className="space-y-4 p-5">
+                <div className="flex flex-col items-start justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-center">
                   <div className="space-y-1">
-                    <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-                      <ClipboardList className="h-5 w-5 text-primary" />
-                      Histórico Clínico Unificado
+                    <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
+                      Histórico clínico
                     </h2>
-                    <p className="text-xs text-muted-foreground font-medium">Linha do tempo integrada de consultas, anotações de evolução e procedimentos cirúrgicos ou ambulatoriais.</p>
+                    <p className="text-sm leading-relaxed text-muted-foreground">Consultas, evoluções e procedimentos em ordem cronológica.</p>
                   </div>
                   
                   {/* Botões de Ação Rápida */}
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <Button onClick={() => setIsCopilotOpen(true)} className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold hover:opacity-90 shadow-sm gap-1.5 text-xs h-9">
-                      <Sparkles className="h-4 w-4" />
-                      Sugerir Diagnóstico (IA)
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button onClick={() => setIsCopilotOpen(true)} variant="outline" className="h-9 gap-1.5 text-sm font-medium">
+                      <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                      Sugerir diagnóstico (IA)
                     </Button>
-                    <Button onClick={() => setIsRecordModalOpen(true)} className="bg-primary text-primary-foreground font-bold hover:opacity-90 shadow-sm gap-1.5 text-xs h-9">
+                    <Button onClick={() => setIsRecordModalOpen(true)} className="h-9 gap-1.5 text-sm">
                       <Plus className="h-4 w-4" />
-                      Registrar Evolução
+                      Registrar evolução
                     </Button>
-                    <Button onClick={() => setIsPrescriptionModalOpen(true)} variant="outline" className="font-bold gap-1.5 text-xs h-9 border-border bg-card">
-                      <Plus className="h-4 w-4 text-primary" />
-                      Nova Receita
+                    <Button onClick={() => setIsPrescriptionModalOpen(true)} variant="outline" className="h-9 gap-1.5 text-sm font-medium">
+                      <Plus className="h-4 w-4 text-primary" aria-hidden="true" />
+                      Nova receita
                     </Button>
-                    <Button onClick={() => setIsConsentTermModalOpen(true)} variant="outline" className="font-bold gap-1.5 text-xs h-9 border-border bg-card">
-                      <Plus className="h-4 w-4 text-primary" />
-                      Novo Termo
+                    <Button onClick={() => setIsConsentTermModalOpen(true)} variant="outline" className="h-9 gap-1.5 text-sm font-medium">
+                      <Plus className="h-4 w-4 text-primary" aria-hidden="true" />
+                      Novo termo
                     </Button>
                   </div>
 
@@ -912,12 +1040,12 @@ export function PetDetails() {
 
                 {/* Linha do Tempo Visual */}
                 {timelineItems.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-16 text-center space-y-3">
-                    <ClipboardList className="h-12 w-12 text-muted-foreground/50" />
-                    <p className="text-sm font-semibold text-muted-foreground max-w-sm">Nenhum evento clínico registrado ainda para este paciente.</p>
+                  <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border px-6 py-12 text-center">
+                    <ClipboardList className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                    <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">Nenhum evento clínico registrado ainda para este paciente. Registre a primeira evolução para iniciar o histórico.</p>
                   </div>
                 ) : (
-                  <div className="relative border-l border-border pl-6 ml-3.5 space-y-8">
+                  <ol className="relative ml-3.5 space-y-5 border-l border-border pl-6">
                     {timelineItems.map((item) => {
                       const isApp = item.type === 'APPOINTMENT'
                       const isNote = item.type === 'NOTE'
@@ -925,18 +1053,10 @@ export function PetDetails() {
                       const isTerm = item.type === 'CONSENT_TERM'
                       
                       return (
-                        <div key={item.id} className="relative group/item animate-in fade-in-0 duration-300">
+                        <li key={item.id} className="relative group/item">
                           {/* Indicador na Linha do Tempo */}
-                          <span className={`absolute -left-[35px] top-1.5 flex h-6.5 w-6.5 items-center justify-center rounded-full border shadow-sm transition-all duration-300 ${
-                            isApp
-                              ? 'bg-blue-500/10 border-blue-500/20 text-blue-400 group-hover/item:bg-blue-500 group-hover/item:text-white'
-                              : isNote
-                              ? 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400 group-hover/item:bg-indigo-500 group-hover/item:text-white'
-                              : isPresc
-                              ? 'bg-purple-500/10 border-purple-500/20 text-purple-400 group-hover/item:bg-purple-500 group-hover/item:text-white'
-                              : isTerm
-                              ? 'bg-amber-500/10 border-amber-500/20 text-amber-400 group-hover/item:bg-amber-500 group-hover/item:text-white'
-                              : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 group-hover/item:bg-emerald-500 group-hover/item:text-white'
+                          <span aria-hidden="true" className={`absolute -left-[37px] top-4 flex h-7 w-7 items-center justify-center rounded-full border bg-card ${
+                            isApp ? 'border-primary/30 text-primary' : 'border-border text-muted-foreground'
                           }`}>
                             {isApp ? (
                               <Calendar className="h-3.5 w-3.5" />
@@ -952,24 +1072,24 @@ export function PetDetails() {
                           </span>
 
                           {/* Conteúdo do Evento */}
-                          <div className="bg-muted/40 border border-border/80 rounded-xl p-5 space-y-3 transition-all duration-200 hover:border-primary/20 hover:bg-card">
+                          <div className="space-y-3 rounded-lg border border-border bg-card p-4 transition-[border-color] duration-150 ease-out-strong hover:border-primary/40 sm:p-5">
                             <div className="flex items-start justify-between gap-4">
                               <div className="space-y-1">
-                                <span className="text-[10px] text-muted-foreground font-bold tracking-wider uppercase block">
+                                <time className="block text-xs text-muted-foreground tabular-nums">
                                   {formatDisplayDate(item.date)}
-                                </span>
-                                <h3 className="text-base font-bold text-foreground flex items-center gap-2.5">
+                                </time>
+                                <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground">
                                   {item.title}
                                   {isApp && (
-                                    <span className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${getStatusLabel(item.status).class}`}>
+                                    <span className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-medium ${getStatusLabel(item.status).class}`}>
                                       {getStatusLabel(item.status).text}
                                     </span>
                                   )}
                                   {isPresc && (
-                                    <span className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                                    <span className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-medium ${
                                       item.status === 'SIGNED'
-                                        ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                                        : 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400'
+                                        ? 'badge-success'
+                                        : 'badge-warning'
                                     }`}>
                                       {item.status === 'SIGNED' ? (
                                         <span className="flex items-center gap-0.5">
@@ -979,12 +1099,12 @@ export function PetDetails() {
                                     </span>
                                   )}
                                   {isTerm && (
-                                    <span className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                                    <span className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-medium ${
                                       item.status === 'SIGNED'
                                         ? item.original.tutorSigned
-                                          ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                                          : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-600 dark:text-indigo-400'
-                                        : 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400'
+                                          ? 'badge-success'
+                                          : 'badge-primary'
+                                        : 'badge-warning'
                                     }`}>
                                       {item.status === 'SIGNED' ? (
                                         item.original.tutorSigned ? (
@@ -1018,7 +1138,7 @@ export function PetDetails() {
                                         handleDeleteRecord(item.id)
                                       }
                                     }}
-                                    className="opacity-0 group-hover/item:opacity-100 h-8 w-8 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive flex items-center justify-center transition-all shadow-sm"
+                                    aria-label="Excluir rascunho" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/item:opacity-100"
                                     title="Excluir Rascunho"
                                   >
                                     <Trash2 className="h-4 w-4" />
@@ -1030,17 +1150,17 @@ export function PetDetails() {
                             {/* Detalhes específicos por tipo */}
                             {isPresc && (
                               <div className="flex flex-col gap-2">
-                                <div className="flex items-center gap-2 bg-purple-500/5 border border-purple-500/10 rounded-lg p-3 text-sm text-foreground/90 font-medium max-w-md">
-                                  <span>💊</span>
+                                <div className="flex max-w-md items-start gap-2.5 rounded-lg border border-border bg-muted/40 p-3 text-sm text-foreground">
+                                  <Pill className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                                   <div>
-                                    <div className="font-bold">{item.content}</div>
+                                    <div className="font-semibold">{item.content}</div>
                                     <div className="text-xs text-muted-foreground mt-0.5">
                                       Via: {item.original.viaAdministracao} | Duração: {item.original.duracao}
                                     </div>
                                   </div>
                                 </div>
                                 {item.original.observacoes && (
-                                  <p className="text-xs text-muted-foreground italic pl-1">
+                                  <p className="pl-1 text-sm text-muted-foreground">
                                     Obs: {item.original.observacoes}
                                   </p>
                                 )}
@@ -1049,20 +1169,20 @@ export function PetDetails() {
                                     onClick={() => handleOpenPrintPreview(item.original, 'prescription')}
                                     variant="outline"
                                     size="sm"
-                                    className="h-8 text-xs font-bold gap-1 border-border bg-card"
+                                    className="h-9 gap-1 text-sm font-medium"
                                   >
                                     Visualizar Impressão
                                   </Button>
                                   {item.status === 'SIGNED' && (
                                     <Button
                                       onClick={() => handleOpenShareModal(item.original.id, 'prescription')}
-                                      className="h-8 text-xs font-bold gap-1 bg-emerald-600 hover:bg-emerald-500 text-white"
+                                      className="h-9 gap-1.5 text-sm"
                                     >
-                                      ✉ Enviar ao Tutor
+                                      Enviar ao tutor
                                     </Button>
                                   )}
                                   {item.status === 'SIGNED' && item.original.documentHash && (
-                                    <span className="text-[10px] text-muted-foreground font-mono bg-muted px-2 py-1 rounded truncate max-w-[280px]" title={item.original.documentHash}>
+                                    <span className="max-w-[280px] truncate rounded bg-muted px-2 py-1 font-mono text-xs text-muted-foreground" title={item.original.documentHash}>
                                       Hash: {item.original.documentHash}
                                     </span>
                                   )}
@@ -1072,7 +1192,7 @@ export function PetDetails() {
 
                             {isTerm && (
                               <div className="flex flex-col gap-2">
-                                <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap font-medium line-clamp-3">
+                                <p className="line-clamp-3 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
                                   {item.content}
                                 </p>
                                 <div className="flex items-center gap-3 mt-1">
@@ -1080,20 +1200,20 @@ export function PetDetails() {
                                     onClick={() => handleOpenPrintPreview(item.original, 'consentTerm')}
                                     variant="outline"
                                     size="sm"
-                                    className="h-8 text-xs font-bold gap-1 border-border bg-card"
+                                    className="h-9 gap-1 text-sm font-medium"
                                   >
                                     Visualizar Impressão
                                   </Button>
                                   {item.status === 'SIGNED' && (
                                     <Button
                                       onClick={() => handleOpenShareModal(item.original.id, 'consent-term')}
-                                      className="h-8 text-xs font-bold gap-1 bg-emerald-600 hover:bg-emerald-500 text-white"
+                                      className="h-9 gap-1.5 text-sm"
                                     >
-                                      ✉ Enviar ao Tutor
+                                      Enviar ao tutor
                                     </Button>
                                   )}
                                   {item.status === 'SIGNED' && item.original.documentHash && (
-                                    <span className="text-[10px] text-muted-foreground font-mono bg-muted px-2 py-1 rounded truncate max-w-[280px]" title={item.original.documentHash}>
+                                    <span className="max-w-[280px] truncate rounded bg-muted px-2 py-1 font-mono text-xs text-muted-foreground" title={item.original.documentHash}>
                                       Hash: {item.original.documentHash}
                                     </span>
                                   )}
@@ -1102,14 +1222,14 @@ export function PetDetails() {
                             )}
 
                             {!isPresc && !isTerm && (
-                              <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap font-medium">
+                              <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground">
                                 {item.content}
                               </p>
                             )}
 
                             {isApp && (
-                              <div className="flex items-center gap-1 text-[10px] text-amber-500/80 font-bold uppercase tracking-wider bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded w-fit">
-                                Histórico de Consulta (Apenas Leitura)
+                              <div className="w-fit rounded-md border border-border bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+                                Histórico de consulta · somente leitura
                               </div>
                             )}
 
@@ -1120,9 +1240,9 @@ export function PetDetails() {
                               if (itemAttachments.length === 0) return null;
 
                               return (
-                                <div className="mt-3 pt-3 border-t border-border/40 space-y-2">
-                                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-muted border border-border/60 text-foreground/85 select-none">
-                                    <span>📎</span>
+                                <div className="mt-3 space-y-2 border-t border-border pt-3">
+                                  <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground select-none">
+                                    <FileText className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                                     <span>
                                       {itemAttachments.length}{' '}
                                       {itemAttachments.length === 1 ? 'anexo' : 'anexos'}
@@ -1130,10 +1250,10 @@ export function PetDetails() {
                                   </div>
                                   
                                   {itemAttachments.length <= 3 && (
-                                    <ul className="space-y-1.5 text-xs text-muted-foreground font-medium pl-1">
+                                    <ul className="space-y-1.5 pl-1 text-sm text-muted-foreground">
                                       {itemAttachments.map((att) => (
                                         <li key={att.id} className="flex items-center gap-1.5 truncate">
-                                          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35 shrink-0" />
+                                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/50" aria-hidden="true" />
                                           <span className="truncate max-w-[320px]" title={att.originalFileName}>
                                             {att.originalFileName}
                                           </span>
@@ -1145,10 +1265,10 @@ export function PetDetails() {
                               );
                             })()}
                           </div>
-                        </div>
+                        </li>
                       )
                     })}
-                  </div>
+                  </ol>
                 )}
               </CardContent>
             </Card>
@@ -1170,41 +1290,41 @@ export function PetDetails() {
         <div className="space-y-6">
           {/* Card 1: Alergias */}
           <Card className="border-border bg-card">
-            <CardContent className="p-6 space-y-6">
-              <div className="flex items-center justify-between border-b border-border/60 pb-4">
-                <h2 className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
-                  <AlertCircle className="h-5 w-5 text-rose-500" />
-                  Alergias / Alertas
+            <CardContent className="space-y-4 p-5">
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <h2 className="flex items-center gap-2 font-heading text-base font-semibold tracking-tight text-foreground">
+                  <AlertCircle className="h-4 w-4 text-destructive" aria-hidden="true" />
+                  Alergias e alertas
                 </h2>
                 <Button
                   onClick={() => setIsAllergyModalOpen(true)}
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-primary hover:bg-primary/10 rounded-lg animate-pulse"
-                  title="Adicionar Alergia"
+                  className="h-9 w-9 rounded-lg text-primary hover:bg-accent"
+                  title="Adicionar Alergia" aria-label="Adicionar Alergia"
                 >
-                  <Plus className="h-4.5 w-4.5" />
+                  <Plus className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </div>
 
               {!pet.allergies || pet.allergies.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-6 text-center space-y-2 bg-muted/20 border border-dashed border-border rounded-xl p-4">
-                  <AlertCircle className="h-8 w-8 text-muted-foreground/45" />
-                  <p className="text-xs font-semibold text-muted-foreground">Nenhuma alergia ou contraindicação registrada.</p>
+                <div className="flex flex-col items-center justify-center space-y-2 rounded-lg border border-dashed border-border px-4 py-6 text-center">
+                  <AlertCircle className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                  <p className="text-sm leading-relaxed text-muted-foreground">Nenhuma alergia ou contraindicação registrada.</p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
                   {pet.allergies.map((allergy) => (
                     <div
                       key={allergy.id}
-                      className="group/allergy flex items-center justify-between gap-3 bg-rose-500/5 hover:bg-rose-500/10 border border-rose-500/15 rounded-xl px-4 py-2.5 transition-colors"
+                      className="group/allergy flex items-center justify-between gap-3 rounded-lg border alert-danger px-3.5 py-1.5"
                     >
-                      <span className="text-sm font-bold text-rose-600 dark:text-rose-400 truncate">
+                      <span className="badge-danger truncate rounded-full px-2.5 py-0.5 text-sm font-semibold">
                         {allergy.name}
                       </span>
                       <button
                         onClick={() => handleDeleteAllergy(allergy.id)}
-                        className="opacity-0 group-hover/allergy:opacity-100 h-7 w-7 rounded-lg hover:bg-rose-500/20 text-rose-500 flex items-center justify-center transition-all"
+                        aria-label="Remover alergia" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-destructive opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/allergy:opacity-100"
                         title="Remover Alergia"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1218,10 +1338,10 @@ export function PetDetails() {
 
           {/* Card 2: Vacinas (Wave 2 & Fase 14B.2) */}
           <Card className="border-border bg-card">
-            <CardContent className="p-6 space-y-6">
-              <div className="flex items-center justify-between border-b border-border/60 pb-4">
-                <h2 className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
-                  <Syringe className="h-5 w-5 text-indigo-500" />
+            <CardContent className="space-y-4 p-5">
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <h2 className="flex items-center gap-2 font-heading text-base font-semibold tracking-tight text-foreground">
+                  <Syringe className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                   Vacinas
                 </h2>
                 <div className="flex items-center gap-1">
@@ -1229,11 +1349,11 @@ export function PetDetails() {
                     onClick={handleExportCertificate}
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-primary hover:bg-primary/10 rounded-lg"
-                    title="Exportar Certificado"
+                    className="h-9 w-9 rounded-lg text-primary hover:bg-accent"
+                    title="Exportar Certificado" aria-label="Exportar Certificado"
                     disabled={isExporting}
                   >
-                    <FileText className="h-4.5 w-4.5" />
+                    <FileText className="h-5 w-5" aria-hidden="true" />
                   </Button>
                   <Button
                     onClick={() => {
@@ -1242,19 +1362,19 @@ export function PetDetails() {
                     }}
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-primary hover:bg-primary/10 rounded-lg animate-pulse"
-                    title="Aplicar Protocolo"
+                    className="h-9 w-9 rounded-lg text-primary hover:bg-accent"
+                    title="Aplicar Protocolo" aria-label="Aplicar Protocolo"
                   >
-                    <ClipboardList className="h-4.5 w-4.5" />
+                    <ClipboardList className="h-5 w-5" aria-hidden="true" />
                   </Button>
                   <Button
                     onClick={() => setIsVaccineModalOpen(true)}
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-primary hover:bg-primary/10 rounded-lg"
-                    title="Adicionar Vacina"
+                    className="h-9 w-9 rounded-lg text-primary hover:bg-accent"
+                    title="Adicionar Vacina" aria-label="Adicionar Vacina"
                   >
-                    <Plus className="h-4.5 w-4.5" />
+                    <Plus className="h-5 w-5" aria-hidden="true" />
                   </Button>
                 </div>
               </div>
@@ -1266,9 +1386,9 @@ export function PetDetails() {
 
                 if (vaccineRecords.length === 0) {
                   return (
-                    <div className="flex flex-col items-center justify-center py-6 text-center space-y-2 bg-muted/20 border border-dashed border-border rounded-xl p-4">
-                      <Syringe className="h-8 w-8 text-muted-foreground/45" />
-                      <p className="text-xs font-semibold text-muted-foreground">Nenhum registro de vacinação cadastrado.</p>
+                    <div className="flex flex-col items-center justify-center space-y-2 rounded-lg border border-dashed border-border px-4 py-6 text-center">
+                      <Syringe className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                      <p className="text-sm leading-relaxed text-muted-foreground">Nenhum registro de vacinação cadastrado.</p>
                     </div>
                   )
                 }
@@ -1278,33 +1398,33 @@ export function PetDetails() {
                     {/* Vacinas Agendadas */}
                     {scheduled.length > 0 && (
                       <div className="space-y-3">
-                        <h4 className="text-[10px] text-amber-500 font-extrabold uppercase tracking-wider flex items-center gap-1.5">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-ping" />
-                          Próximas Doses (Agendadas)
+                        <h4 className="flex items-center gap-1.5 text-sm font-semibold text-amber-700">
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                          Próximas doses agendadas
                         </h4>
-                        <div className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-2">
                           {scheduled.map((vac) => {
                             const isAvailable = isDoseAvailable(vac, vaccineRecords)
 
                             return (
                               <div
                                 key={vac.id}
-                                className={`group/vaccine flex flex-col justify-between rounded-xl px-4 py-3 space-y-2 transition-all ${
+                                className={`group/vaccine flex flex-col justify-between space-y-1.5 rounded-lg px-3.5 py-2.5 transition-[background-color,border-color] duration-150 ease-out-strong ${
                                   isAvailable
-                                    ? 'bg-amber-500/5 border border-amber-500/15 hover:bg-card hover:border-amber-500/25'
-                                    : 'bg-muted/30 border border-border/50 opacity-80'
+                                    ? 'border alert-warning'
+                                    : 'border border-border bg-muted/40'
                                 }`}
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-sm font-bold text-foreground truncate">{vac.name}</span>
-                                  <div className="flex items-center gap-1 opacity-0 group-hover/vaccine:opacity-100 transition-all">
+                                  <span className="truncate text-sm font-semibold text-foreground">{vac.name}</span>
+                                  <div className="flex shrink-0 items-center gap-1 opacity-0 transition-[opacity] duration-150 ease-out-strong focus-within:opacity-100 group-hover/vaccine:opacity-100">
                                     <button
                                       disabled={!isAvailable}
                                       onClick={() => isAvailable && openApplyDoseModal(vac.id, vac.name)}
-                                      className={`h-6 w-6 rounded-md flex items-center justify-center transition-all ${
+                                      aria-label="Registrar aplicação" className={`flex h-9 w-9 items-center justify-center rounded-lg transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] ${
                                         isAvailable
-                                          ? 'hover:bg-primary/10 text-primary cursor-pointer'
-                                          : 'text-muted-foreground/30 cursor-not-allowed'
+                                          ? 'cursor-pointer text-primary hover:bg-accent'
+                                          : 'cursor-not-allowed text-muted-foreground/40'
                                       }`}
                                       title={isAvailable ? "Registrar Aplicação" : "Esta dose não pode ser aplicada ainda. Existem etapas anteriores pendentes."}
                                     >
@@ -1312,7 +1432,7 @@ export function PetDetails() {
                                     </button>
                                     <button
                                       onClick={() => handleDeleteVaccine(vac.id)}
-                                      className="h-6 w-6 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive flex items-center justify-center transition-all cursor-pointer"
+                                      aria-label="Remover registro de vacina" className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]"
                                       title="Remover Agendamento"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
@@ -1320,15 +1440,15 @@ export function PetDetails() {
                                   </div>
                                 </div>
                                 
-                                <div className="flex flex-col text-[10px] text-muted-foreground font-semibold space-y-1">
-                                  <span>Previsão: <strong className="text-amber-500 font-extrabold">{formatDisplayDate(vac.date, false)}</strong></span>
+                                <div className="flex flex-col space-y-1 text-xs text-muted-foreground tabular-nums">
+                                  <span>Previsão: <strong className="font-semibold text-amber-700">{formatDisplayDate(vac.date, false)}</strong></span>
                                   {isAvailable ? (
-                                    <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-extrabold">
-                                      🟢 Disponível para aplicação
+                                    <span className="flex items-center gap-1.5 font-medium text-emerald-700">
+                                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" /> Disponível para aplicação
                                     </span>
                                   ) : (
-                                    <span className="flex items-center gap-1 text-amber-600 dark:text-amber-500/80 font-extrabold">
-                                      🔒 Aguardando etapas anteriores
+                                    <span className="flex items-center gap-1.5 font-medium text-amber-700">
+                                      <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Aguardando etapas anteriores
                                     </span>
                                   )}
                                 </div>
@@ -1342,32 +1462,32 @@ export function PetDetails() {
                     {/* Vacinas Aplicadas */}
                     {applied.length > 0 && (
                       <div className="space-y-3">
-                        <h4 className="text-[10px] text-emerald-500 font-extrabold uppercase tracking-wider flex items-center gap-1.5">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          Histórico de Aplicações
+                        <h4 className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                          Histórico de aplicações
                         </h4>
-                        <div className="flex flex-col gap-3">
+                        <div className="flex flex-col gap-2">
                           {applied.map((vac) => (
                             <div
                               key={vac.id}
-                              className="group/vaccine flex flex-col justify-between bg-muted/30 border border-border/80 rounded-xl px-4 py-3 space-y-2 transition-all hover:bg-card hover:border-primary/25"
+                              className="group/vaccine flex flex-col justify-between space-y-1.5 rounded-lg border border-border bg-card px-3.5 py-2.5 transition-[border-color] duration-150 ease-out-strong hover:border-primary/40"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-bold text-foreground truncate">{vac.name}</span>
+                                <span className="truncate text-sm font-semibold text-foreground">{vac.name}</span>
                                 <button
                                   onClick={() => handleDeleteVaccine(vac.id)}
-                                  className="opacity-0 group-hover/vaccine:opacity-100 h-6 w-6 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive flex items-center justify-center transition-all cursor-pointer"
+                                  aria-label="Remover registro de vacina" className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/vaccine:opacity-100"
                                   title="Remover Registro"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
                               </div>
                               
-                              <div className="flex flex-col text-[10px] text-muted-foreground font-semibold space-y-0.5">
-                                <span>Aplicação: <strong className="text-foreground">{formatDisplayDate(vac.date, false)}</strong></span>
+                              <div className="flex flex-col space-y-0.5 text-xs text-muted-foreground tabular-nums">
+                                <span>Aplicação: <strong className="font-semibold text-foreground">{formatDisplayDate(vac.date, false)}</strong></span>
                                 {vac.nextDoseDate && (
-                                  <span className="text-indigo-500 font-bold">
-                                    Próxima Dose: {formatDisplayDate(vac.nextDoseDate, false)}
+                                  <span className="font-medium text-primary">
+                                    Próxima dose: {formatDisplayDate(vac.nextDoseDate, false)}
                                   </span>
                                 )}
                               </div>
@@ -1384,47 +1504,47 @@ export function PetDetails() {
 
           {/* Card 3: Histórico de Peso (Wave 2) */}
           <Card className="border-border bg-card">
-            <CardContent className="p-6 space-y-6">
-              <div className="flex items-center justify-between border-b border-border/60 pb-4">
-                <h2 className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
-                  <Scale className="h-5 w-5 text-emerald-500" />
-                  Histórico de Peso
+            <CardContent className="space-y-4 p-5">
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <h2 className="flex items-center gap-2 font-heading text-base font-semibold tracking-tight text-foreground">
+                  <Scale className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  Histórico de peso
                 </h2>
                 <Button
                   onClick={() => setIsWeightModalOpen(true)}
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-primary hover:bg-primary/10 rounded-lg"
-                  title="Adicionar Peso"
+                  className="h-9 w-9 rounded-lg text-primary hover:bg-accent"
+                  title="Adicionar Peso" aria-label="Adicionar Peso"
                 >
-                  <Plus className="h-4.5 w-4.5" />
+                  <Plus className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </div>
 
               {!pet.weightRecords || pet.weightRecords.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-6 text-center space-y-2 bg-muted/20 border border-dashed border-border rounded-xl p-4">
-                  <Scale className="h-8 w-8 text-muted-foreground/45" />
-                  <p className="text-xs font-semibold text-muted-foreground">Nenhuma medição de peso registrada.</p>
+                <div className="flex flex-col items-center justify-center space-y-2 rounded-lg border border-dashed border-border px-4 py-6 text-center">
+                  <Scale className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                  <p className="text-sm leading-relaxed text-muted-foreground">Nenhuma medição de peso registrada.</p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-1">
                   {pet.weightRecords.map((w) => (
                     <div
                       key={w.id}
-                      className="group/weight flex items-center justify-between gap-3 bg-muted/30 border border-border/80 rounded-xl px-4 py-2.5 transition-all hover:bg-card hover:border-primary/25"
+                      className="group/weight flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-1.5 transition-[border-color] duration-150 ease-out-strong hover:border-primary/40"
                     >
                       <div className="flex items-baseline gap-1">
-                        <span className="text-sm font-extrabold text-foreground">{w.weight}</span>
-                        <span className="text-[10px] text-muted-foreground font-semibold">kg</span>
+                        <span className="text-sm font-semibold text-foreground tabular-nums">{w.weight}</span>
+                        <span className="text-xs text-muted-foreground">kg</span>
                       </div>
                       
                       <div className="flex items-center gap-2.5">
-                        <span className="text-[10px] text-muted-foreground font-semibold">
+                        <span className="text-xs text-muted-foreground tabular-nums">
                           {formatDisplayDate(w.date, false)}
                         </span>
                         <button
                           onClick={() => handleDeleteWeight(w.id)}
-                          className="opacity-0 group-hover/weight:opacity-100 h-6 w-6 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive flex items-center justify-center transition-all"
+                          aria-label="Remover medição de peso" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97] group-hover/weight:opacity-100"
                           title="Remover Medição"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1442,27 +1562,27 @@ export function PetDetails() {
       {/* Modal - Cadastrar Alergia */}
       {isAllergyModalOpen && (
         <Modal title="Adicionar Alergia ou Alerta" onClose={() => setIsAllergyModalOpen(false)}>
-          <form onSubmit={handleAddAllergy} className="space-y-5 pt-2">
+          <form onSubmit={handleAddAllergy} className="space-y-4 pt-1">
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Nome da Alergia / Alerta</span>
+              <span className="block text-sm font-medium text-foreground">Nome da Alergia / Alerta</span>
               <Input
                 type="text"
                 placeholder="Ex: Alergia a Penicilina, Diabético"
                 value={allergyName}
                 onChange={(e) => setAllergyName(e.target.value)}
                 required
-                className="bg-background border-border font-medium h-10"
+                className="h-10 bg-card"
               />
             </label>
 
-            <div className="pt-4 border-t border-border/60 flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
               <Button type="button" variant="ghost" onClick={() => setIsAllergyModalOpen(false)} className="font-semibold">
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-primary text-primary-foreground font-semibold hover:opacity-90 shadow-sm"
+                className="h-9"
               >
                 {isSubmitting ? 'Salvando...' : 'Adicionar Alerta'}
               </Button>
@@ -1471,7 +1591,7 @@ export function PetDetails() {
         </Modal>
       )}
 
-      {/* Modal - Registrar Evolução Clínica / Procedimento */}
+      {/* Modal - Registrar evolução Clínica / Procedimento */}
       {isCopilotOpen && pet && (
         <AnamnesisCopilotModal
           isOpen={isCopilotOpen}
@@ -1492,12 +1612,12 @@ export function PetDetails() {
 
       {isRecordModalOpen && (
 
-        <Modal title="Registrar Evolução Clínica" onClose={() => setIsRecordModalOpen(false)}>
-          <form onSubmit={handleAddRecord} className="space-y-5 pt-2">
+        <Modal title="Registrar evolução Clínica" onClose={() => setIsRecordModalOpen(false)}>
+          <form onSubmit={handleAddRecord} className="space-y-4 pt-1">
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Tipo de Registro</span>
+              <span className="block text-sm font-medium text-foreground">Tipo de Registro</span>
               <select
-                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-foreground font-bold"
+                className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground transition-[border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
                 value={recordType}
                 onChange={(e) => setRecordType(e.target.value as 'NOTE' | 'PROCEDURE')}
                 required
@@ -1508,30 +1628,30 @@ export function PetDetails() {
             </label>
 
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Título (Opcional)</span>
+              <span className="block text-sm font-medium text-foreground">Título (Opcional)</span>
               <Input
                 type="text"
                 placeholder="Ex: Retirada de Pontos, Evolução Pós-Operatória"
                 value={recordTitle}
                 onChange={(e) => setRecordTitle(e.target.value)}
-                className="bg-background border-border font-medium h-10"
+                className="h-10 bg-card"
               />
             </label>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="block text-sm font-semibold text-foreground">Descrição Clínica</span>
+                <span className="block text-sm font-medium text-foreground">Descrição Clínica</span>
                 <button
                   type="button"
                   onClick={() => setIsCopilotOpen(true)}
-                  className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:opacity-80 flex items-center gap-1 transition-opacity cursor-pointer"
+                  className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary transition-[transform,background-color,color,border-color,opacity] duration-150 ease-out-strong hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.97]"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  Copilot de Anamnese IA
+                  Copilot de anamnese (IA)
                 </button>
               </div>
               <textarea
-                className="flex min-h-[140px] w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-foreground font-medium"
+                className="flex min-h-[140px] w-full rounded-lg border border-input bg-card px-3 py-2 text-sm leading-relaxed text-foreground transition-[border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
                 placeholder="Descreva detalhadamente a evolução clínica do paciente, medicamentos aplicados, ou o procedimento executado..."
                 value={recordContent}
                 onChange={(e) => setRecordContent(e.target.value)}
@@ -1541,9 +1661,9 @@ export function PetDetails() {
 
 
             <div className="space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Anexo Opcional (PDF, Imagem - Máx 10MB)</span>
+              <span className="block text-sm font-medium text-foreground">Anexo Opcional (PDF, Imagem - Máx 10MB)</span>
               {!selectedFileForRecord ? (
-                <div className="border border-dashed border-border/80 hover:border-primary/50 transition-colors rounded-lg p-4 text-center cursor-pointer relative bg-background/50">
+                <div className="relative cursor-pointer rounded-lg border border-dashed border-border bg-card p-4 text-center transition-[border-color,background-color] duration-150 ease-out-strong hover:border-primary/50 hover:bg-accent/40">
                   <input
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
@@ -1567,21 +1687,21 @@ export function PetDetails() {
                     }}
                   />
                   <div className="flex flex-col items-center justify-center gap-1.5 text-muted-foreground">
-                    <UploadCloud className="h-5 w-5 text-muted-foreground/85" />
-                    <span className="text-xs font-semibold text-foreground/80">Clique para selecionar um arquivo</span>
-                    <span className="text-[10px] text-muted-foreground/60">PDF, JPEG, PNG ou WEBP até 10MB</span>
+                    <UploadCloud className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                    <span className="text-sm font-medium text-foreground">Clique para selecionar um arquivo</span>
+                    <span className="text-xs text-muted-foreground">PDF, JPEG, PNG ou WEBP até 10 MB</span>
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center justify-between p-3 bg-indigo-500/5 border border-indigo-500/10 rounded-lg text-sm">
+                <div className="flex items-center justify-between rounded-lg border alert-primary p-3 text-sm">
                   <div className="flex items-center gap-2 text-foreground font-medium truncate">
                     {selectedFileForRecord.type.startsWith('image/') ? (
-                      <ImageIcon className="h-4 w-4 text-indigo-500 shrink-0" />
+                      <ImageIcon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     ) : (
-                      <FileText className="h-4 w-4 text-indigo-500 shrink-0" />
+                      <FileText className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     )}
-                    <span className="truncate max-w-[240px] text-xs font-semibold">{selectedFileForRecord.name}</span>
-                    <span className="text-[10px] text-muted-foreground/80 font-normal">
+                    <span className="max-w-[240px] truncate text-sm font-medium">{selectedFileForRecord.name}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       ({(selectedFileForRecord.size / (1024 * 1024)).toFixed(2)} MB)
                     </span>
                   </div>
@@ -1589,7 +1709,7 @@ export function PetDetails() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-full"
+                    aria-label="Remover arquivo selecionado" className="h-9 w-9 rounded-lg p-0 text-muted-foreground hover:bg-accent hover:text-destructive"
                     onClick={() => setSelectedFileForRecord(null)}
                   >
                     <X className="h-4 w-4" />
@@ -1598,14 +1718,14 @@ export function PetDetails() {
               )}
             </div>
 
-            <div className="pt-4 border-t border-border/60 flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
               <Button type="button" variant="ghost" onClick={() => setIsRecordModalOpen(false)} className="font-semibold">
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-primary text-primary-foreground font-semibold hover:opacity-90 shadow-sm"
+                className="h-9"
               >
                 {isSubmitting ? 'Salvando...' : 'Salvar Registro'}
               </Button>
@@ -1617,48 +1737,48 @@ export function PetDetails() {
       {/* Modal - Cadastrar Vacina (Wave 2) */}
       {isVaccineModalOpen && (
         <Modal title="Registrar Aplicação de Vacina" onClose={() => setIsVaccineModalOpen(false)}>
-          <form onSubmit={handleAddVaccine} className="space-y-5 pt-2">
+          <form onSubmit={handleAddVaccine} className="space-y-4 pt-1">
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Nome da Vacina</span>
+              <span className="block text-sm font-medium text-foreground">Nome da Vacina</span>
               <Input
                 type="text"
                 placeholder="Ex: Vacina V10, Antirrábica"
                 value={vaccineName}
                 onChange={(e) => setVaccineName(e.target.value)}
                 required
-                className="bg-background border-border font-medium h-10"
+                className="h-10 bg-card"
               />
             </label>
 
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Data de Aplicação</span>
+              <span className="block text-sm font-medium text-foreground">Data de Aplicação</span>
               <Input
                 type="date"
                 value={vaccineDate}
                 onChange={(e) => setVaccineDate(e.target.value)}
                 required
-                className="bg-background border-border font-medium h-10"
+                className="h-10 bg-card"
               />
             </label>
 
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Próxima Dose (Opcional)</span>
+              <span className="block text-sm font-medium text-foreground">Próxima Dose (Opcional)</span>
               <Input
                 type="date"
                 value={vaccineNextDoseDate}
                 onChange={(e) => setVaccineNextDoseDate(e.target.value)}
-                className="bg-background border-border font-medium h-10"
+                className="h-10 bg-card"
               />
             </label>
 
-            <div className="pt-4 border-t border-border/60 flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
               <Button type="button" variant="ghost" onClick={() => setIsVaccineModalOpen(false)} className="font-semibold">
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-primary text-primary-foreground font-semibold hover:opacity-90 shadow-sm"
+                className="h-9"
               >
                 {isSubmitting ? 'Salvando...' : 'Registrar Vacina'}
               </Button>
@@ -1670,9 +1790,9 @@ export function PetDetails() {
       {/* Modal - Cadastrar Medição de Peso (Wave 2) */}
       {isWeightModalOpen && (
         <Modal title="Registrar Medição de Peso" onClose={() => setIsWeightModalOpen(false)}>
-          <form onSubmit={handleAddWeight} className="space-y-5 pt-2">
+          <form onSubmit={handleAddWeight} className="space-y-4 pt-1">
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Peso (kg)</span>
+              <span className="block text-sm font-medium text-foreground">Peso (kg)</span>
               <Input
                 type="number"
                 step="0.01"
@@ -1681,29 +1801,29 @@ export function PetDetails() {
                 value={weightValue}
                 onChange={(e) => setWeightValue(e.target.value)}
                 required
-                className="bg-background border-border font-medium h-10"
+                className="h-10 bg-card"
               />
             </label>
 
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Data da Medição</span>
+              <span className="block text-sm font-medium text-foreground">Data da Medição</span>
               <Input
                 type="date"
                 value={weightDate}
                 onChange={(e) => setWeightDate(e.target.value)}
                 required
-                className="bg-background border-border font-medium h-10"
+                className="h-10 bg-card"
               />
             </label>
 
-            <div className="pt-4 border-t border-border/60 flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
               <Button type="button" variant="ghost" onClick={() => setIsWeightModalOpen(false)} className="font-semibold">
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-primary text-primary-foreground font-semibold hover:opacity-90 shadow-sm"
+                className="h-9"
               >
                 {isSubmitting ? 'Salvando...' : 'Registrar Peso'}
               </Button>
@@ -1715,16 +1835,16 @@ export function PetDetails() {
       {/* Modal - Aplicar Protocolo Vacinal */}
       {isApplyProtocolModalOpen && (
         <Modal title="Aplicar Protocolo Vacinal" onClose={() => setIsApplyProtocolModalOpen(false)}>
-          <form onSubmit={handleApplyProtocol} className="space-y-5 pt-2 max-h-[75vh] overflow-y-auto pr-1">
+          <form onSubmit={handleApplyProtocol} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1 pt-1">
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Escolher Protocolo</span>
+              <span className="block text-sm font-medium text-foreground">Escolher Protocolo</span>
               {protocols.length === 0 ? (
-                <div className="text-xs text-amber-500 font-semibold p-2 bg-amber-500/10 border border-amber-500/20 rounded-lg">
+                <div className="rounded-lg border alert-warning px-3 py-2.5 text-sm font-medium">
                   Nenhum protocolo compatível com a espécie "{pet.species}" encontrado. Configure novos protocolos nas Configurações da Clínica.
                 </div>
               ) : (
                 <select
-                  className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-foreground font-bold"
+                  className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground transition-[border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
                   value={selectedProtocolId}
                   onChange={(e) => setSelectedProtocolId(e.target.value)}
                   required
@@ -1737,28 +1857,28 @@ export function PetDetails() {
             </label>
 
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Data de Início do Protocolo</span>
+              <span className="block text-sm font-medium text-foreground">Data de Início do Protocolo</span>
               <Input
                 type="date"
                 value={protocolStartDate}
                 onChange={(e) => setProtocolStartDate(e.target.value)}
                 required
-                className="bg-background border-border font-medium h-10 text-foreground"
+                className="h-10 bg-card"
               />
             </label>
 
             {/* Preview of doses */}
             {protocolPreview.length > 0 && (
-              <div className="space-y-2.5 border-t border-border/60 pt-4">
-                <span className="block text-xs font-bold text-muted-foreground uppercase tracking-wider">Pré-visualização das Doses Geradas</span>
-                <div className="space-y-2 bg-muted/20 border border-border/60 rounded-xl p-3.5 max-h-[200px] overflow-y-auto">
+              <div className="space-y-2.5 border-t border-border pt-4">
+                <span className="block text-sm font-medium text-foreground">Pré-visualização das doses geradas</span>
+                <div className="max-h-[200px] space-y-1 overflow-y-auto rounded-lg border border-border bg-card p-2">
                   {protocolPreview.map((d, index) => (
-                    <div key={index} className="flex justify-between items-center text-xs font-semibold">
+                    <div key={index} className="flex items-center justify-between rounded-md px-2 py-1.5 text-sm">
                       <span className="text-foreground">
-                        <strong className="text-primary font-extrabold mr-1.5">#{d.doseOrder}</strong>
+                        <strong className="mr-1.5 font-semibold text-primary tabular-nums">#{d.doseOrder}</strong>
                         {d.name}
                       </span>
-                      <span className="text-muted-foreground">
+                      <span className="text-muted-foreground tabular-nums">
                         {d.date}
                         {d.doseOrder > 1 && ` (+${d.intervalDays}d)`}
                       </span>
@@ -1768,14 +1888,14 @@ export function PetDetails() {
               </div>
             )}
 
-            <div className="pt-4 border-t border-border/60 flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
               <Button type="button" variant="ghost" onClick={() => setIsApplyProtocolModalOpen(false)} className="font-semibold">
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting || protocols.length === 0}
-                className="bg-primary text-primary-foreground font-semibold hover:opacity-90 shadow-sm"
+                className="h-9"
               >
                 {isSubmitting ? 'Aplicando...' : 'Aplicar Protocolo'}
               </Button>
@@ -1787,73 +1907,73 @@ export function PetDetails() {
       {/* Modal - Confirmar Aplicação de Dose Agendada */}
       {isConfirmApplyModalOpen && (
         <Modal title={`Aplicar Vacina: ${confirmingVaccineName}`} onClose={() => setIsConfirmApplyModalOpen(false)}>
-          <form onSubmit={handleConfirmApplyDose} className="space-y-5 pt-2">
+          <form onSubmit={handleConfirmApplyDose} className="space-y-4 pt-1">
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Data de Aplicação</span>
+              <span className="block text-sm font-medium text-foreground">Data de Aplicação</span>
               <Input
                 type="date"
                 value={applyDate}
                 onChange={(e) => setApplyDate(e.target.value)}
                 required
-                className="bg-background border-border font-medium h-10 text-foreground"
+                className="h-10 bg-card"
               />
             </label>
 
             <div className="grid grid-cols-2 gap-4">
               <label className="block space-y-2">
-                <span className="block text-sm font-semibold text-foreground">Lote (Opcional)</span>
+                <span className="block text-sm font-medium text-foreground">Lote (Opcional)</span>
                 <Input
                   type="text"
                   placeholder="Ex: ABC1234"
                   value={lotNumber}
                   onChange={(e) => setLotNumber(e.target.value)}
-                  className="bg-background border-border font-medium h-10 text-foreground"
+                  className="h-10 bg-card"
                 />
               </label>
 
               <label className="block space-y-2">
-                <span className="block text-sm font-semibold text-foreground">Fabricante (Opcional)</span>
+                <span className="block text-sm font-medium text-foreground">Fabricante (Opcional)</span>
                 <Input
                   type="text"
                   placeholder="Ex: Zoetis, Boehringer"
                   value={manufacturer}
                   onChange={(e) => setManufacturer(e.target.value)}
-                  className="bg-background border-border font-medium h-10 text-foreground"
+                  className="h-10 bg-card"
                 />
               </label>
             </div>
 
             <label className="block space-y-2">
-              <span className="block text-sm font-semibold text-foreground">Observações Clínicas (Opcional)</span>
+              <span className="block text-sm font-medium text-foreground">Observações Clínicas (Opcional)</span>
               <textarea
-                className="flex min-h-[90px] w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-foreground font-medium"
+                className="flex min-h-[90px] w-full rounded-lg border border-input bg-card px-3 py-2 text-sm leading-relaxed text-foreground transition-[border-color] duration-150 ease-out-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
                 placeholder="Insira detalhes adicionais sobre a aplicação (membro aplicado, reações rápidas, etc)..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
             </label>
 
-            <div className="flex items-center space-x-2 bg-indigo-500/5 border border-indigo-500/10 rounded-xl px-4 py-3">
+            <div className="flex items-center gap-2.5 rounded-lg border border-border bg-muted/40 px-4 py-3">
               <input
                 type="checkbox"
                 id="recalculate"
                 checked={recalculateSubsequent}
                 onChange={(e) => setRecalculateSubsequent(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 bg-background"
+                className="h-4 w-4 shrink-0 rounded border-input bg-card accent-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
               />
-              <label htmlFor="recalculate" className="text-xs font-semibold text-foreground cursor-pointer select-none">
+              <label htmlFor="recalculate" className="cursor-pointer text-sm text-foreground select-none">
                 Recalcular automaticamente as datas das próximas doses deste protocolo
               </label>
             </div>
 
-            <div className="pt-4 border-t border-border/60 flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
               <Button type="button" variant="ghost" onClick={() => setIsConfirmApplyModalOpen(false)} className="font-semibold">
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-primary text-primary-foreground font-semibold hover:opacity-90 shadow-sm"
+                className="h-9"
               >
                 {isSubmitting ? 'Registrando...' : 'Confirmar Aplicação'}
               </Button>
@@ -1864,15 +1984,15 @@ export function PetDetails() {
 
       {/* Lightbox para Preview de Imagens */}
       {lightboxUrl && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/90 backdrop-blur-sm transition-all duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/85" role="dialog" aria-modal="true" aria-label={lightboxName}>
           <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
-            <span className="text-xs font-semibold text-foreground/80 bg-background/50 backdrop-blur px-3 py-1.5 rounded-full border border-border/40 select-none">
+            <span className="max-w-[60vw] truncate rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground select-none">
               {lightboxName}
             </span>
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 text-foreground/80 hover:text-foreground hover:bg-background/40 backdrop-blur rounded-full border border-border/40"
+              aria-label="Fechar visualização" className="h-9 w-9 rounded-full border border-border bg-card p-0 text-foreground hover:bg-accent"
               onClick={() => {
                 window.URL.revokeObjectURL(lightboxUrl)
                 setLightboxUrl(null)
@@ -1886,7 +2006,7 @@ export function PetDetails() {
             <img
               src={lightboxUrl}
               alt={lightboxName}
-              className="max-w-full max-h-[80vh] rounded-lg shadow-2xl object-contain border border-border/30 bg-card/50"
+              className="max-h-[80vh] max-w-full rounded-lg border border-border bg-card object-contain shadow-sm"
             />
           </div>
         </div>

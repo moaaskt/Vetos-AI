@@ -128,38 +128,35 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
     switch (window) {
       case 'OVERDUE':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">
-            <ShieldAlert className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border badge-danger px-2.5 py-1 text-xs font-semibold leading-none">
+            <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
             Atrasada ({Math.abs(daysUntilDue)}d)
           </span>
         );
       case 'D0':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-            </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border badge-warning px-2.5 py-1 text-xs font-semibold leading-none">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
             Vence Hoje
           </span>
         );
       case 'D-1':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25">
-            <Clock className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border badge-primary px-2.5 py-1 text-xs font-semibold leading-none">
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             Vence Amanhã
           </span>
         );
       case 'D-7':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/25">
-            <Calendar className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border badge-neutral px-2.5 py-1 text-xs font-medium leading-none">
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
             Em {daysUntilDue} dias
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-full border badge-neutral px-2.5 py-1 text-xs font-medium leading-none">
             {daysUntilDue > 0 ? `Em ${daysUntilDue} dias` : 'Agendada'}
           </span>
         );
@@ -179,48 +176,51 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
   return (
     <div className="space-y-4">
       {/* Top Filter and Search Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-card p-4 rounded-xl border border-border/70 shadow-sm">
+      <div className="flex flex-col items-stretch justify-between gap-3 rounded-lg border border-border bg-card p-3.5 md:flex-row md:items-center">
         {/* Quick Window Tabs */}
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             size="sm"
             variant={activeWindow === 'ALL' ? 'default' : 'outline'}
+            aria-pressed={activeWindow === 'ALL'}
             onClick={() => setActiveWindow('ALL')}
-            className="text-xs h-8"
+            className="h-9 px-3 text-xs"
           >
             Todas
           </Button>
           <Button
             size="sm"
             variant={activeWindow === 'D0' ? 'default' : 'outline'}
+            aria-pressed={activeWindow === 'D0'}
             onClick={() => setActiveWindow('D0')}
-            className={`text-xs h-8 ${
-              activeWindow === 'D0' ? 'bg-amber-600 hover:bg-amber-700 text-white' : ''
-            }`}
+className="h-9 px-3 text-xs"
           >
             D0 - Hoje
           </Button>
           <Button
             size="sm"
             variant={activeWindow === 'D-1' ? 'default' : 'outline'}
+            aria-pressed={activeWindow === 'D-1'}
             onClick={() => setActiveWindow('D-1')}
-            className="text-xs h-8"
+            className="h-9 px-3 text-xs"
           >
             D-1 - Amanhã
           </Button>
           <Button
             size="sm"
             variant={activeWindow === 'D-7' ? 'default' : 'outline'}
+            aria-pressed={activeWindow === 'D-7'}
             onClick={() => setActiveWindow('D-7')}
-            className="text-xs h-8"
+            className="h-9 px-3 text-xs"
           >
             D-7 - Próx. 7 dias
           </Button>
           <Button
             size="sm"
-            variant={activeWindow === 'OVERDUE' ? 'destructive' : 'outline'}
+            variant={activeWindow === 'OVERDUE' ? 'default' : 'outline'}
+            aria-pressed={activeWindow === 'OVERDUE'}
             onClick={() => setActiveWindow('OVERDUE')}
-            className="text-xs h-8"
+            className="h-9 px-3 text-xs"
           >
             Atrasadas
           </Button>
@@ -229,17 +229,21 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
         {/* Search input */}
         <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 max-w-sm w-full">
           <div className="relative flex-1">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <label className="sr-only" htmlFor="vaccine-queue-search">
+              Buscar pet, tutor ou telefone
+            </label>
             <Input
-              type="text"
+              id="vaccine-queue-search"
+              type="search"
               placeholder="Buscar pet, tutor ou telefone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-8 text-xs bg-background"
+              className="h-9 rounded-lg bg-background pl-9 text-sm shadow-none"
             />
           </div>
-          <Button type="submit" size="sm" variant="secondary" className="h-8 px-2.5 text-xs">
-            <Filter className="h-3.5 w-3.5 mr-1" /> Filtrar
+          <Button type="submit" size="sm" variant="secondary" className="h-9 px-3 text-xs">
+            <Filter className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Filtrar
           </Button>
           <Button
             type="button"
@@ -247,23 +251,24 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
             variant="ghost"
             onClick={loadReminders}
             title="Recarregar fila"
-            className="h-8 px-2"
+            aria-label="Recarregar fila"
+            className="h-9 w-9 px-0"
           >
-            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </Button>
         </form>
       </div>
 
       {/* Main Table / State View */}
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center p-12 bg-card rounded-xl border border-border">
-          <Loader2 className="w-8 h-8 text-primary animate-spin mb-3" />
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-5 py-8">
+          <Loader2 className="h-5 w-5 shrink-0 animate-spin text-primary" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">Carregando fila de vacinas e lembretes...</p>
         </div>
       ) : error ? (
-        <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-600 dark:text-rose-400 text-sm flex items-center justify-between">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground">
           <span>{error}</span>
-          <Button size="sm" variant="outline" onClick={loadReminders}>
+          <Button size="sm" variant="outline" className="h-9" onClick={loadReminders}>
             Tentar Novamente
           </Button>
         </div>
@@ -279,29 +284,29 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
           }}
         />
       ) : (
-        <div className="bg-card rounded-xl border border-border/80 shadow-sm overflow-hidden">
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-muted/50 border-b border-border text-xs uppercase font-medium text-muted-foreground">
+            <table className="w-full min-w-[880px] text-left text-sm">
+              <thead className="border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground">
                 <tr>
-                  <th className="py-3 px-4">Paciente (Pet)</th>
-                  <th className="py-3 px-4">Tutor & Contato</th>
-                  <th className="py-3 px-4">Vacina & Protocolo</th>
-                  <th className="py-3 px-4">Vencimento / Janela</th>
-                  <th className="py-3 px-4">Última Notificação</th>
-                  <th className="py-3 px-4 text-right">Ação</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Paciente (Pet)</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Tutor & Contato</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Vacina & Protocolo</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Vencimento / Janela</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Última Notificação</th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">Ação</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="divide-y divide-border">
                 {reminders.map((reminder) => (
                   <tr
                     key={reminder.id}
-                    className="hover:bg-muted/30 transition-colors group"
+                    className="transition-[background-color] duration-150 ease-out-strong hover:bg-accent/40"
                   >
                     {/* Pet */}
-                    <td className="py-3 px-4">
+                    <td className="px-4 py-3.5">
                       <div className="flex items-center gap-2.5">
-                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                        <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full icon-primary">
                           <PawPrint className="h-4 w-4" />
                         </div>
                         <div>
@@ -321,24 +326,24 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
                     </td>
 
                     {/* Tutor */}
-                    <td className="py-3 px-4">
+                    <td className="px-4 py-3.5">
                       <div className="space-y-0.5">
-                        <p className="font-medium text-foreground text-xs flex items-center gap-1.5">
-                          <User className="h-3 w-3 text-muted-foreground" />
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                          <User className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                           {reminder.pet.client.name}
                         </p>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                           {reminder.pet.client.phone ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-mono text-[11px]">
-                              <MessageSquare className="h-3 w-3" />
+                            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums">
+                              <MessageSquare className="h-3 w-3" aria-hidden="true" />
                               {reminder.pet.client.phone}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground/60 text-[11px]">Sem tel.</span>
+                            <span className="text-[11px] text-muted-foreground">Sem tel.</span>
                           )}
                           {reminder.pet.client.email && (
-                            <span className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 text-[11px] truncate max-w-[140px]">
-                              <Mail className="h-3 w-3" />
+                            <span className="inline-flex max-w-[140px] items-center gap-1 truncate text-[11px] text-muted-foreground">
+                              <Mail className="h-3 w-3 shrink-0" aria-hidden="true" />
                               {reminder.pet.client.email}
                             </span>
                           )}
@@ -347,10 +352,10 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
                     </td>
 
                     {/* Vacina & Protocolo */}
-                    <td className="py-3 px-4">
+                    <td className="px-4 py-3.5">
                       <div>
-                        <p className="font-medium text-foreground flex items-center gap-1.5">
-                          <Syringe className="h-3.5 w-3.5 text-primary" />
+                        <p className="flex items-center gap-1.5 font-medium text-foreground">
+                          <Syringe className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                           {reminder.name}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -366,9 +371,9 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
                     </td>
 
                     {/* Vencimento / Janela */}
-                    <td className="py-3 px-4">
+                    <td className="px-4 py-3.5">
                       <div className="space-y-1">
-                        <div className="text-xs font-medium text-foreground">
+                        <div className="text-xs font-medium text-foreground tabular-nums">
                           {formatDate(reminder.targetDate)}
                         </div>
                         <div>
@@ -378,24 +383,30 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
                     </td>
 
                     {/* Último Lembrete */}
-                    <td className="py-3 px-4">
+                    <td className="px-4 py-3.5">
                       {reminder.lastNotification ? (
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1 text-xs">
                             {reminder.lastNotification.status === 'SENT' ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                             ) : reminder.lastNotification.status === 'FAILED' ? (
-                              <XCircle className="h-3.5 w-3.5 text-rose-500" />
+                              <XCircle className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
                             ) : (
-                              <Clock className="h-3.5 w-3.5 text-amber-500" />
+                              <Clock className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
                             )}
-                            <span className="font-medium text-foreground text-xs">
+                            <span className="text-xs font-medium text-foreground">
                               {reminder.lastNotification.channel === 'WHATSAPP'
                                 ? 'WhatsApp'
                                 : 'E-mail'}
+                              {' · '}
+                              {reminder.lastNotification.status === 'SENT'
+                                ? 'Enviado'
+                                : reminder.lastNotification.status === 'FAILED'
+                                ? 'Falhou'
+                                : 'Pendente'}
                             </span>
                           </div>
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-[11px] text-muted-foreground tabular-nums">
                             {formatDate(
                               reminder.lastNotification.sentAt ||
                                 reminder.lastNotification.createdAt,
@@ -403,21 +414,21 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
                           </p>
                         </div>
                       ) : (
-                        <span className="text-xs text-muted-foreground/70 italic">
+                        <span className="text-xs text-muted-foreground">
                           Nunca enviado
                         </span>
                       )}
                     </td>
 
                     {/* Ação: Disparar */}
-                    <td className="py-3 px-4 text-right">
+                    <td className="px-4 py-3.5 text-right">
                       <Button
                         size="sm"
                         variant="secondary"
                         onClick={() => openTriggerModal(reminder)}
-                        className="h-8 text-xs font-medium shadow-none hover:bg-primary hover:text-primary-foreground transition-all"
+                        className="h-9 px-3 text-xs"
                       >
-                        <Send className="h-3.5 w-3.5 mr-1.5" />
+                        <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                         Disparar
                       </Button>
                     </td>
@@ -437,61 +448,61 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
         >
           <div className="space-y-4">
             {/* Resumo do Destinatário */}
-            <div className="p-3.5 bg-muted/40 rounded-lg border border-border/70 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Paciente:</span>
-                <span className="text-xs font-semibold text-foreground">
+            <dl className="divide-y divide-border rounded-lg border border-border bg-background px-3.5">
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs text-muted-foreground">Paciente:</dt>
+                <dd className="text-xs font-semibold text-foreground">
                   {selectedReminder.pet.name} (
                   {selectedReminder.pet.species === 'DOG' ? 'Cão' : 'Gato'})
-                </span>
+                </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Tutor:</span>
-                <span className="text-xs font-medium text-foreground">
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs text-muted-foreground">Tutor:</dt>
+                <dd className="text-xs font-medium text-foreground">
                   {selectedReminder.pet.client.name}
-                </span>
+                </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Vacina:</span>
-                <span className="text-xs font-medium text-primary">
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs text-muted-foreground">Vacina:</dt>
+                <dd className="text-xs font-medium text-primary">
                   {selectedReminder.name}
-                </span>
+                </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Vencimento:</span>
-                <span className="text-xs font-semibold text-foreground">
+              <div className="flex items-center justify-between gap-4 py-2.5">
+                <dt className="text-xs text-muted-foreground">Vencimento:</dt>
+                <dd className="text-xs font-semibold text-foreground tabular-nums">
                   {formatDate(selectedReminder.targetDate)}
-                </span>
+                </dd>
               </div>
-            </div>
+            </dl>
 
             {/* Seleção de Canais */}
             <div className="space-y-2.5">
-              <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-medium text-foreground">
                 Selecione os canais de envio:
-              </label>
+              </p>
 
               {/* WhatsApp Meta Cloud API */}
               <label
-                className={`flex items-start gap-3 p-3 rounded-lg border transition-colors cursor-pointer ${
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-[background-color,border-color] duration-150 ease-out-strong has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/60 ${
                   sendViaWhatsapp
-                    ? 'border-emerald-500/50 bg-emerald-500/5'
-                    : 'border-border bg-background'
-                } ${!selectedReminder.pet.client.phone ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    ? 'surface-selected'
+                    : 'border-border bg-background hover:border-primary/30'
+                } ${!selectedReminder.pet.client.phone ? 'cursor-not-allowed opacity-50' : ''}`}
               >
                 <input
                   type="checkbox"
                   disabled={!selectedReminder.pet.client.phone}
                   checked={sendViaWhatsapp && Boolean(selectedReminder.pet.client.phone)}
                   onChange={(e) => setSendViaWhatsapp(e.target.checked)}
-                  className="mt-1 rounded border-border text-emerald-600 focus:ring-emerald-500"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-primary focus-visible:outline-none"
                 />
                 <div className="flex-1">
-                  <div className="flex items-center gap-1.5 font-medium text-xs text-foreground">
-                    <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
+                  <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                    <MessageSquare className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     WhatsApp Oficial (Meta Cloud API v20.0)
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                     {selectedReminder.pet.client.phone
                       ? `Destinatário: ${selectedReminder.pet.client.phone}`
                       : 'Nenhum telefone cadastrado na ficha do tutor'}
@@ -501,25 +512,25 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
 
               {/* Email SMTP */}
               <label
-                className={`flex items-start gap-3 p-3 rounded-lg border transition-colors cursor-pointer ${
+                className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-[background-color,border-color] duration-150 ease-out-strong has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/60 ${
                   sendViaEmail
-                    ? 'border-sky-500/50 bg-sky-500/5'
-                    : 'border-border bg-background'
-                } ${!selectedReminder.pet.client.email ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    ? 'surface-selected'
+                    : 'border-border bg-background hover:border-primary/30'
+                } ${!selectedReminder.pet.client.email ? 'cursor-not-allowed opacity-50' : ''}`}
               >
                 <input
                   type="checkbox"
                   disabled={!selectedReminder.pet.client.email}
                   checked={sendViaEmail && Boolean(selectedReminder.pet.client.email)}
                   onChange={(e) => setSendViaEmail(e.target.checked)}
-                  className="mt-1 rounded border-border text-sky-600 focus:ring-sky-500"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-primary focus-visible:outline-none"
                 />
                 <div className="flex-1">
-                  <div className="flex items-center gap-1.5 font-medium text-xs text-foreground">
-                    <Mail className="h-3.5 w-3.5 text-sky-600" />
+                  <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                    <Mail className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     E-mail (SMTP)
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                     {selectedReminder.pet.client.email
                       ? `Destinatário: ${selectedReminder.pet.client.email}`
                       : 'Nenhum e-mail cadastrado na ficha do tutor'}
@@ -531,22 +542,28 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
             {/* Feedback messages */}
             {feedbackMessage && (
               <div
-                className={`p-3 rounded-lg text-xs font-medium ${
+                role={feedbackMessage.type === 'error' ? 'alert' : 'status'}
+                className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm font-medium text-foreground ${
                   feedbackMessage.type === 'success'
-                    ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                    : 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
+                    ? 'alert-success'
+                    : 'alert-danger'
                 }`}
               >
-                {feedbackMessage.text}
+                {feedbackMessage.type === 'success' ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                ) : (
+                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                )}
+                <span>{feedbackMessage.text}</span>
               </div>
             )}
 
             {/* Ações */}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                className="h-10"
                 onClick={closeTriggerModal}
                 disabled={isSubmitting}
               >
@@ -554,19 +571,18 @@ export function VaccineRemindersQueue({ onRefreshStats }: VaccineRemindersQueueP
               </Button>
               <Button
                 type="button"
-                size="sm"
                 onClick={handleConfirmTrigger}
                 disabled={isSubmitting || (!sendViaEmail && !sendViaWhatsapp)}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                className="h-10"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
                     Enfileirando...
                   </>
                 ) : (
                   <>
-                    <Send className="h-3.5 w-3.5 mr-1.5" />
+                    <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
                     Enviar Lembrete Agora
                   </>
                 )}

@@ -21,6 +21,7 @@ describe('ClinicalAttachmentsService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       delete: jest.fn(),
+      updateMany: jest.fn(),
     },
   };
 
@@ -160,6 +161,30 @@ describe('ClinicalAttachmentsService', () => {
         where: { id: 'att-1' },
       });
       expect(result.success).toBe(true);
+    });
+  });
+
+  describe('setTutorVisibility', () => {
+    it('liga a visibilidade escopado à clínica', async () => {
+      prismaMock.clinicalAttachment.updateMany.mockResolvedValue({ count: 1 });
+      prismaMock.clinicalAttachment.findFirst.mockResolvedValue({
+        id: 'att-1', clinicId: 'clinic-1', visibleToTutor: true, fileSize: BigInt(10),
+      });
+
+      const result = await service.setTutorVisibility('clinic-1', 'att-1', true);
+      expect(result.visibleToTutor).toBe(true);
+      expect(result.fileSize).toBe(10);
+      expect(prismaMock.clinicalAttachment.updateMany).toHaveBeenCalledWith({
+        where: { id: 'att-1', clinicId: 'clinic-1' },
+        data: { visibleToTutor: true },
+      });
+    });
+
+    it('bloqueia anexo de outra clínica (IDOR)', async () => {
+      prismaMock.clinicalAttachment.updateMany.mockResolvedValue({ count: 0 });
+      await expect(
+        service.setTutorVisibility('clinic-2', 'att-1', true),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

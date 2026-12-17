@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { motion } from 'framer-motion'
 
 interface Particle {
   x: number
@@ -151,54 +150,11 @@ export function HeroCanvas() {
     <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 select-none">
       {/* Grid Pattern Sutil */}
       <div
-        className="absolute inset-0 opacity-[0.03] dark:opacity-[0.06]"
+        className="absolute inset-0 opacity-[0.03]"
         style={{
           backgroundImage: `radial-gradient(currentColor 1px, transparent 1px)`,
           backgroundSize: '28px 28px',
         }}
-      />
-
-      {/* Orbs de Gradiente Fluido (Framer Motion Loop Infinito) */}
-      <motion.div
-        animate={{
-          x: [0, 40, -30, 0],
-          y: [0, -30, 20, 0],
-          scale: [1, 1.15, 0.95, 1],
-        }}
-        transition={{
-          duration: 18,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute -top-32 left-1/2 -translate-x-1/2 w-[680px] h-[500px] bg-gradient-to-b from-teal-500/25 via-primary/20 to-transparent blur-[120px] rounded-full"
-      />
-
-      <motion.div
-        animate={{
-          x: [0, -40, 35, 0],
-          y: [0, 25, -25, 0],
-          scale: [0.95, 1.1, 0.9, 0.95],
-        }}
-        transition={{
-          duration: 22,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute top-72 -left-24 w-[480px] h-[420px] bg-emerald-500/15 blur-[130px] rounded-full"
-      />
-
-      <motion.div
-        animate={{
-          x: [0, 35, -20, 0],
-          y: [0, -35, 30, 0],
-          scale: [1, 0.9, 1.1, 1],
-        }}
-        transition={{
-          duration: 20,
-          repeat: Infinity,
-          ease: 'easeInOut',
-        }}
-        className="absolute top-64 -right-20 w-[450px] h-[380px] bg-cyan-500/15 blur-[120px] rounded-full"
       />
 
       {/* Canvas */}

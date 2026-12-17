@@ -9,7 +9,12 @@ import {
   Put,
   Res,
   Query,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
+import { Role } from '@prisma/client';
+import { Roles } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
 import { VaccinesService } from './vaccines.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -20,7 +25,7 @@ import { ApplyScheduledDoseDto } from './dto/apply-scheduled-dose.dto';
 import { TriggerReminderDto } from './dto/trigger-reminder.dto';
 import * as express from 'express';
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('vaccines')
 export class VaccinesController {
   constructor(private readonly vaccinesService: VaccinesService) {}
@@ -60,6 +65,14 @@ export class VaccinesController {
 
   // --- ROTAS DE PROTOCOLOS VACINAIS (Fase 14B.2) ---
 
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
   @Post('protocols')
   createProtocol(
     @CurrentUser() user: any,
@@ -81,6 +94,14 @@ export class VaccinesController {
     return this.vaccinesService.findOneProtocol(user.clinicId, id);
   }
 
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
   @Put('protocols/:id')
   updateProtocol(
     @CurrentUser() user: any,
@@ -94,6 +115,7 @@ export class VaccinesController {
     );
   }
 
+  @Roles(Role.ADMIN, Role.SUPERADMIN)
   @Delete('protocols/:id')
   removeProtocol(@CurrentUser() user: any, @Param('id') id: string) {
     return this.vaccinesService.removeProtocol(user.clinicId, id);
@@ -158,4 +180,3 @@ export class VaccinesController {
     return this.vaccinesService.getConversionAnalytics(user.clinicId, days);
   }
 }
-

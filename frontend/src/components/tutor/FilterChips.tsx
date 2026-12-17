@@ -1,4 +1,5 @@
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { FlaskConical, LayoutList, Pill, Stethoscope, Syringe } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export type FilterType = 'ALL' | 'VACCINE' | 'APPOINTMENT' | 'PRESCRIPTION' | 'EXAM';
@@ -9,96 +10,51 @@ interface FilterChipsProps {
   counts: Record<FilterType, number>;
 }
 
-// ─── Immutable constant — outside component to avoid re-creation ─────────────
-const filters: { type: FilterType; label: string; icon: string }[] = [
-  { type: 'ALL', label: 'Tudo', icon: '📋' },
-  { type: 'VACCINE', label: 'Vacinas', icon: '💉' },
-  { type: 'APPOINTMENT', label: 'Consultas', icon: '🩺' },
-  { type: 'PRESCRIPTION', label: 'Receitas', icon: '💊' },
-  { type: 'EXAM', label: 'Exames', icon: '🧪' },
+const filters: { type: FilterType; label: string; icon: LucideIcon }[] = [
+  { type: 'ALL', label: 'Tudo', icon: LayoutList },
+  { type: 'VACCINE', label: 'Vacinas', icon: Syringe },
+  { type: 'APPOINTMENT', label: 'Consultas', icon: Stethoscope },
+  { type: 'PRESCRIPTION', label: 'Receitas', icon: Pill },
+  { type: 'EXAM', label: 'Exames', icon: FlaskConical },
 ];
 
 export function FilterChips({ activeFilter, onChange, counts }: FilterChipsProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-
-  const checkScroll = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 2);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
-  }, []);
-
-  useEffect(() => {
-    checkScroll();
-    const el = scrollRef.current;
-    if (!el) return;
-    el.addEventListener('scroll', checkScroll, { passive: true });
-    const ro = new ResizeObserver(checkScroll);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener('scroll', checkScroll);
-      ro.disconnect();
-    };
-  }, [checkScroll]);
-
   return (
-    <div className="relative" role="tablist" aria-label="Filtrar eventos por categoria">
-      {/* Left scroll fade indicator */}
-      {canScrollLeft && (
-        <div
-          className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white/90 to-transparent z-10 pointer-events-none rounded-l-xl transition-opacity duration-300"
-          aria-hidden="true"
-        />
-      )}
-
-      <div
-        ref={scrollRef}
-        className="flex gap-2 pb-2 overflow-x-auto scrollbar-none -mx-1 px-1"
-      >
-        {filters.map((f) => {
-          const isSelected = activeFilter === f.type;
+    <div role="group" aria-label="Filtrar eventos por categoria">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2 scrollbar-none">
+        {filters.map((filter) => {
+          const isSelected = activeFilter === filter.type;
+          const Icon = filter.icon;
           return (
             <button
-              key={f.type}
-              role="tab"
-              aria-selected={isSelected}
-              aria-label={`${f.label}: ${counts[f.type]} eventos`}
-              onClick={() => onChange(f.type)}
+              key={filter.type}
+              type="button"
+              aria-pressed={isSelected}
+              aria-label={`${filter.label}: ${counts[filter.type]} eventos`}
+              onClick={() => onChange(filter.type)}
               className={cn(
-                'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium shrink-0',
-                'transition-all duration-300 ease-out',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium',
+                'transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97]',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-card',
                 isSelected
-                  ? 'bg-primary text-primary-foreground shadow-md shadow-primary/15'
-                  : 'bg-white border border-border text-foreground hover:bg-accent hover:border-border/80 hover:shadow-sm',
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-accent/40',
               )}
             >
-              <span aria-hidden="true">{f.icon}</span>
-              <span>{f.label}</span>
+              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>{filter.label}</span>
               <span
                 className={cn(
-                  'text-xs px-1.5 py-0.5 rounded-full ml-0.5 font-semibold tabular-nums',
-                  isSelected
-                    ? 'bg-primary-foreground/20 text-primary-foreground'
-                    : 'bg-muted text-muted-foreground',
+                  'ml-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums',
+                  isSelected ? 'bg-primary-foreground text-primary' : 'badge-neutral',
                 )}
               >
-                {counts[f.type]}
+                {counts[filter.type]}
               </span>
             </button>
           );
         })}
       </div>
-
-      {/* Right scroll fade indicator */}
-      {canScrollRight && (
-        <div
-          className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white/90 to-transparent z-10 pointer-events-none rounded-r-xl transition-opacity duration-300"
-          aria-hidden="true"
-        />
-      )}
     </div>
   );
 }

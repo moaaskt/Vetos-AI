@@ -56,14 +56,14 @@ export function CreatePrescriptionModal({
     <Modal title="Nova Receita Médica" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+          <div className="rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground" role="alert">
             {error}
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5 col-span-2">
-            <label className="text-xs font-bold text-foreground uppercase tracking-wide">Medicamento *</label>
+            <label className="block text-sm font-medium text-foreground">Medicamento *</label>
             <Input
               value={medicamento}
               onChange={(e) => setMedicamento(e.target.value)}
@@ -73,7 +73,7 @@ export function CreatePrescriptionModal({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-foreground uppercase tracking-wide">Dosagem *</label>
+            <label className="block text-sm font-medium text-foreground">Dosagem *</label>
             <Input
               value={dosagem}
               onChange={(e) => setDosagem(e.target.value)}
@@ -83,7 +83,7 @@ export function CreatePrescriptionModal({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-foreground uppercase tracking-wide">Frequência *</label>
+            <label className="block text-sm font-medium text-foreground">Frequência *</label>
             <Input
               value={frequencia}
               onChange={(e) => setFrequencia(e.target.value)}
@@ -93,7 +93,7 @@ export function CreatePrescriptionModal({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-foreground uppercase tracking-wide">Duração *</label>
+            <label className="block text-sm font-medium text-foreground">Duração *</label>
             <Input
               value={duracao}
               onChange={(e) => setDuracao(e.target.value)}
@@ -103,7 +103,7 @@ export function CreatePrescriptionModal({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-foreground uppercase tracking-wide">Via de Adm. *</label>
+            <label className="block text-sm font-medium text-foreground">Via de Adm. *</label>
             <Input
               value={viaAdministracao}
               onChange={(e) => setViaAdministracao(e.target.value)}
@@ -114,13 +114,13 @@ export function CreatePrescriptionModal({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground uppercase tracking-wide">Observações Adicionais</label>
+          <label className="block text-sm font-medium text-foreground">Observações Adicionais</label>
           <textarea
             value={observacoes}
             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setObservacoes(e.target.value)}
             placeholder="Observações ou orientações especiais para o tutor..."
             rows={3}
-            className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-foreground font-medium"
+            className="flex min-h-[80px] w-full rounded-lg border border-input bg-card px-3 py-2 text-sm leading-relaxed text-foreground transition-[border-color] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:cursor-not-allowed disabled:opacity-50"
           />
         </div>
 

@@ -18,17 +18,17 @@ export function EmptyState({
   onAction,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center p-8 text-center bg-card rounded-xl border border-dashed border-border animate-in fade-in-0 duration-500">
-      <div className="flex h-20 w-20 items-center justify-center rounded-full bg-secondary/70 text-muted-foreground mb-4">
+    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card p-8 text-center animate-in fade-in-0 duration-200">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full icon-primary">
         {React.isValidElement(Icon) ? (
           Icon
         ) : (
           // @ts-expect-error - Assuming it's a component like LucideIcon
-          <Icon className="h-10 w-10 text-primary/85" />
+          <Icon className="h-6 w-6" />
         )}
       </div>
-      <h3 className="mb-2 text-xl font-semibold text-foreground">{title}</h3>
-      <p className="mb-6 max-w-sm text-sm text-muted-foreground">
+      <h3 className="mb-1.5 font-heading text-lg font-semibold tracking-[-0.02em] text-foreground">{title}</h3>
+      <p className="mb-6 max-w-sm text-sm leading-relaxed text-muted-foreground">
         {description}
       </p>
       {actionLabel && onAction && (

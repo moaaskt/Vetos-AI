@@ -3,18 +3,32 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
 import { api } from '../lib/api'
+import {
+  CLINIC_KEY,
+  ORIGINAL_TOKEN_KEY,
+  SESSION_EXPIRED_EVENT,
+  TOKEN_KEY,
+  USER_KEY,
+  clearMainSession,
+  decodeJwtPayload,
+  isTokenUsable,
+} from '../lib/session'
 
 type User = {
   id?: string
   email: string
+  name?: string
   role?: string
   clinicId?: string
   isImpersonating?: boolean
+  /** Senha temporária (convite/reset): exige troca no primeiro acesso. */
+  mustChangePassword?: boolean
 }
 
 type Clinic = {
@@ -30,47 +44,50 @@ type AuthContextValue = {
   login: (email: string, password: string) => Promise<User | null>
   register: (clinicName: string, email: string, password: string) => Promise<User | null>
   logout: () => void
+  updateUser: (partial: Partial<User>) => void
+  updateClinic: (partial: Partial<Clinic>) => void
   impersonate: (clinicId: string) => Promise<void>
   exitImpersonation: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
-const TOKEN_KEY = 'vetos_token'
-const ORIGINAL_TOKEN_KEY = 'vetos_original_token'
-const USER_KEY = 'vetos_user'
-const CLINIC_KEY = 'vetos_clinic'
-
 function decodeUser(token: string): User | null {
-  const [, payload] = token.split('.')
+  const decoded = decodeJwtPayload(token)
 
-  if (!payload) {
+  if (!decoded?.email) {
     return null
   }
 
-  try {
-    const normalizedPayload = payload.replace(/-/g, '+').replace(/_/g, '/')
-    const decoded = JSON.parse(window.atob(normalizedPayload)) as {
-      email?: string
-      role?: string
-      clinicId?: string
-      sub?: string
-      isImpersonating?: boolean
-    }
+  return {
+    id: decoded.sub,
+    email: decoded.email,
+    name: decoded.name,
+    role: decoded.role,
+    clinicId: decoded.clinicId,
+    isImpersonating: decoded.isImpersonating,
+    mustChangePassword: decoded.mustChangePassword,
+  }
+}
 
-    if (!decoded.email) {
-      return null
-    }
+/**
+ * Sessão guardada só vale com token ainda dentro da validade. Token expirado
+ * ou ilegível é descartado na carga, em vez de fingir login até a API recusar.
+ */
+function readStoredSession(): { token: string | null; user: User | null; clinic: Clinic | null } {
+  const storedToken = localStorage.getItem(TOKEN_KEY)
 
-    return {
-      id: decoded.sub,
-      email: decoded.email,
-      role: decoded.role,
-      clinicId: decoded.clinicId,
-      isImpersonating: decoded.isImpersonating,
+  if (!isTokenUsable(storedToken)) {
+    if (storedToken) {
+      clearMainSession()
     }
-  } catch {
-    return null
+    return { token: null, user: null, clinic: null }
+  }
+
+  return {
+    token: storedToken,
+    user: readJson<User>(USER_KEY) ?? decodeUser(storedToken),
+    clinic: readJson<Clinic>(CLINIC_KEY),
   }
 }
 
@@ -90,12 +107,23 @@ function readJson<T>(key: string): T | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY))
-  const [user, setUser] = useState<User | null>(() => {
-    const storedUser = readJson<User>(USER_KEY)
-    return storedUser ?? decodeUser(localStorage.getItem(TOKEN_KEY) ?? '')
-  })
-  const [clinic, setClinic] = useState<Clinic | null>(() => readJson<Clinic>(CLINIC_KEY))
+  const [initialSession] = useState(readStoredSession)
+  const [token, setToken] = useState<string | null>(initialSession.token)
+  const [user, setUser] = useState<User | null>(initialSession.user)
+  const [clinic, setClinic] = useState<Clinic | null>(initialSession.clinic)
+
+  // O interceptor da API avisa quando o backend recusa a sessão (401):
+  // derrubar o estado faz a rota protegida redirecionar para o login.
+  useEffect(() => {
+    const onSessionExpired = () => {
+      setToken(null)
+      setUser(null)
+      setClinic(null)
+    }
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired)
+  }, [])
 
   const persistSession = useCallback(
     (nextToken: string, nextUser: User | null, nextClinic: Clinic | null) => {
@@ -117,13 +145,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const response = await api.post<{ access_token: string }>('/auth/login', {
+      const response = await api.post<{
+        access_token: string
+        user?: User
+        clinic?: Clinic
+      }>('/auth/login', {
         email,
         password,
       })
       const nextToken = response.data.access_token
-      const nextUser = decodeUser(nextToken)
-      persistSession(nextToken, nextUser, null)
+      // A resposta pode trazer name/mustChangePassword que o JWT não tem;
+      // contas demo (quick-login) não têm a flag e seguem direto.
+      const decoded = decodeUser(nextToken)
+      const nextUser = response.data.user
+        ? { ...decoded, ...response.data.user }
+        : decoded
+      persistSession(nextToken, nextUser, response.data.clinic ?? null)
       return nextUser
     },
     [persistSession],
@@ -141,7 +178,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
       })
       const nextToken = response.data.access_token
-      const nextUser = response.data.user ?? decodeUser(nextToken)
+      const nextUser = response.data.user
+        ? { ...decodeUser(nextToken), ...response.data.user }
+        : decodeUser(nextToken)
       persistSession(
         nextToken,
         nextUser,
@@ -153,13 +192,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY)
-    localStorage.removeItem(ORIGINAL_TOKEN_KEY)
-    localStorage.removeItem(USER_KEY)
-    localStorage.removeItem(CLINIC_KEY)
+    clearMainSession()
     setToken(null)
     setUser(null)
     setClinic(null)
+  }, [])
+
+  const updateUser = useCallback((partial: Partial<User>) => {
+    setUser((current) => {
+      if (!current) return current
+      const next = { ...current, ...partial }
+      localStorage.setItem(USER_KEY, JSON.stringify(next))
+      return next
+    })
+  }, [])
+
+  const updateClinic = useCallback((partial: Partial<Clinic>) => {
+    setClinic((current) => {
+      const next = { ...(current ?? { name: '' }), ...partial }
+      localStorage.setItem(CLINIC_KEY, JSON.stringify(next))
+      return next
+    })
   }, [])
 
   const impersonate = useCallback(
@@ -177,7 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const exitImpersonation = useCallback(() => {
     const originalToken = localStorage.getItem(ORIGINAL_TOKEN_KEY)
-    if (originalToken) {
+    if (isTokenUsable(originalToken)) {
       localStorage.removeItem(ORIGINAL_TOKEN_KEY)
       persistSession(originalToken, decodeUser(originalToken), null)
     } else {
@@ -194,10 +247,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
+      updateUser,
+      updateClinic,
       impersonate,
       exitImpersonation,
     }),
-    [clinic, login, logout, register, token, user, impersonate, exitImpersonation],
+    [clinic, login, logout, register, token, user, updateUser, updateClinic, impersonate, exitImpersonation],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

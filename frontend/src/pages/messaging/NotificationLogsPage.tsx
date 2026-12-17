@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  History,
   Mail,
   MessageSquare,
   Check,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react'
 import { notificationsApi } from '../../api/notifications'
 import type { NotificationLog, GetLogsParams } from '../../api/notifications'
+import { formatDateTimeWithPreferences, useDisplayPreferences } from '../../lib/datePreferences'
 
 export function NotificationLogsPage() {
   const [logs, setLogs] = useState<NotificationLog[]>([])
@@ -30,6 +30,8 @@ export function NotificationLogsPage() {
     to: '',
   })
   const [retryingLogId, setRetryingLogId] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const displayPreferences = useDisplayPreferences()
   const [selectedLogForPreview, setSelectedLogForPreview] = useState<NotificationLog | null>(null)
 
   // Global Alert
@@ -42,6 +44,7 @@ export function NotificationLogsPage() {
 
   const loadLogs = async () => {
     setIsLoadingLogs(true)
+    setLoadError('')
     try {
       const data = await notificationsApi.getLogs(logsFilters)
       setLogs(data.items)
@@ -49,7 +52,7 @@ export function NotificationLogsPage() {
       setTotalPages(data.totalPages)
     } catch (err) {
       console.error(err)
-      showAlert('Falha ao carregar o histórico de envios.', 'error')
+      setLoadError('Falha ao carregar o histórico de envios.')
     } finally {
       setIsLoadingLogs(false)
     }
@@ -99,66 +102,64 @@ export function NotificationLogsPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto animate-in fade-in duration-300">
+    <div className="mx-auto max-w-6xl space-y-6">
       {/* Alert Header */}
       {alert && (
         <div
-          className={`fixed top-4 right-4 z-50 p-4 rounded-xl shadow-lg flex items-center gap-3 border transition-all animate-in fade-in slide-in-from-top duration-300 ${
-            alert.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-              : 'bg-destructive/10 border-destructive/20 text-destructive'
+          role="status"
+          className={`fixed right-4 top-4 z-50 flex max-w-sm items-center gap-3 rounded-lg border bg-card px-4 py-3 text-foreground animate-in fade-in slide-in-from-top-2 duration-150 ease-out-strong ${
+            alert.type === 'success' ? 'border-primary/40' : 'border-destructive/40'
           }`}
         >
-          {alert.type === 'success' ? <CheckCircle className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
+          {alert.type === 'success' ? <CheckCircle className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> : <XCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />}
           <span className="text-sm font-semibold">{alert.message}</span>
         </div>
       )}
 
       {/* Header Area */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-5">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 md:flex-row md:items-end">
         <div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-            <Link to="/settings" className="hover:text-foreground transition-colors cursor-pointer">Configurações</Link>
+            <Link to="/settings" className="hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 rounded-sm">Configurações</Link>
             <span>/</span>
-            <Link to="/settings/messaging" className="hover:text-foreground transition-colors cursor-pointer">Mensageria</Link>
+            <Link to="/settings/messaging" className="hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 rounded-sm">Mensageria</Link>
             <span>/</span>
             <span className="text-foreground font-medium">Histórico</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-            <History className="h-6 w-6 text-primary" />
-            Histórico de Envios (Logs)
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1.5">
+          <h1 className="font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground">Histórico de Envios (Logs)</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Monitore o status e veja o conteúdo de todas as mensagens enviadas aos tutores.
           </p>
         </div>
         <Link
           to="/settings/messaging"
-          className="px-4 py-2 text-xs font-bold border border-border hover:bg-muted/80 rounded-xl text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-3 text-xs font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50 shrink-0"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Voltar ao Hub
         </Link>
       </div>
 
       {/* Filters bar */}
-      <div className="bg-card border border-border p-4 rounded-2xl shadow-sm flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-4">
         <div className="flex-1 min-w-[200px] relative">
           <input
             type="text"
+            aria-label="Pesquisar por destinatário"
             placeholder="Pesquisar por destinatário..."
             value={logsFilters.to || ''}
             onChange={(e) => setLogsFilters({ ...logsFilters, to: e.target.value })}
-            className="w-full rounded-lg border border-border bg-background pl-8 pr-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30 h-9 pl-9"
           />
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         </div>
 
         {/* Status filter */}
         <select
+          aria-label="Filtrar por status"
           value={logsFilters.status || ''}
           onChange={(e) => setLogsFilters({ ...logsFilters, status: e.target.value, page: 1 })}
-          className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+          className="h-9 cursor-pointer rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong focus:border-primary focus:ring-2 focus:ring-ring/30"
         >
           <option value="">Todos os status</option>
           <option value="SENT">Enviado</option>
@@ -168,9 +169,10 @@ export function NotificationLogsPage() {
 
         {/* Channel filter */}
         <select
+          aria-label="Filtrar por canal"
           value={logsFilters.channel || ''}
           onChange={(e) => setLogsFilters({ ...logsFilters, channel: e.target.value, page: 1 })}
-          className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+          className="h-9 cursor-pointer rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong focus:border-primary focus:ring-2 focus:ring-ring/30"
         >
           <option value="">Todos os canais</option>
           <option value="EMAIL">E-mail</option>
@@ -179,9 +181,10 @@ export function NotificationLogsPage() {
 
         {/* Event filter */}
         <select
+          aria-label="Filtrar por gatilho"
           value={logsFilters.event || ''}
           onChange={(e) => setLogsFilters({ ...logsFilters, event: e.target.value, page: 1 })}
-          className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+          className="h-9 cursor-pointer rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong focus:border-primary focus:ring-2 focus:ring-ring/30"
         >
           <option value="">Todos os gatilhos</option>
           <option value="APPOINTMENT_CREATED">Agendamento Criado</option>
@@ -196,107 +199,120 @@ export function NotificationLogsPage() {
 
         <button
           onClick={loadLogs}
-          className="px-3.5 py-1.5 bg-secondary text-secondary-foreground hover:bg-muted text-xs font-bold rounded-lg border border-border transition-colors cursor-pointer"
+          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-3 text-xs font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
         >
           Filtrar
         </button>
       </div>
 
       {/* Table Area */}
-      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
         {isLoadingLogs ? (
-          <div className="p-12 flex flex-col items-center justify-center text-muted-foreground gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-sm text-muted-foreground">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
             <span>Carregando histórico...</span>
           </div>
+        ) : loadError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-6 py-8 text-sm font-medium text-foreground">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={loadLogs}
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-input bg-card px-4 text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+            >
+              Tentar novamente
+            </button>
+          </div>
         ) : logs.length === 0 ? (
-          <div className="p-12 text-center text-muted-foreground text-sm">
+          <div className="px-6 py-12 text-center text-sm leading-relaxed text-muted-foreground">
             Nenhum registro de notificação encontrado com os filtros atuais.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
-                <tr className="bg-muted/20 border-b border-border text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  <th className="px-6 py-3">Destinatário</th>
-                  <th className="px-6 py-3">Canal / Gatilho</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Data de Envio</th>
-                  <th className="px-6 py-3 text-right">Ações</th>
+                <tr className="border-b border-border text-xs font-medium text-muted-foreground">
+                  <th scope="col" className="px-5 py-3 font-medium">Destinatário</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Canal / Gatilho</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Status</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Data de Envio</th>
+                  <th scope="col" className="px-5 py-3 font-medium text-right">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-muted/10 transition-colors align-middle">
-                    <td className="px-6 py-4">
+                  <tr key={log.id} className="align-middle transition-colors duration-150 hover:bg-accent/40">
+                    <td className="px-5 py-4">
                       <div className="flex flex-col">
-                        <span className="font-semibold text-xs md:text-sm">{log.to}</span>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-sm font-semibold text-foreground">{log.to}</span>
+                        <span className="text-xs text-muted-foreground">
                           {log.client?.name || log.appointment?.client?.name || 'Cliente Geral'}
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-4">
                       <div className="flex items-center gap-2 flex-wrap">
                         {log.channel === 'EMAIL' ? (
-                          <span className="inline-flex items-center gap-1 bg-blue-500/10 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded text-[10px] font-bold">
-                            <Mail className="h-2.5 w-2.5" /> E-MAIL
+                          <span className="inline-flex items-center gap-1 rounded-full badge-neutral px-2 py-0.5 text-xs font-medium">
+                            <Mail className="h-3 w-3" aria-hidden="true" /> E-MAIL
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded text-[10px] font-bold">
-                            <MessageSquare className="h-2.5 w-2.5" /> WHATSAPP
+                          <span className="inline-flex items-center gap-1 rounded-full badge-primary px-2 py-0.5 text-xs font-medium">
+                            <MessageSquare className="h-3 w-3" aria-hidden="true" /> WHATSAPP
                           </span>
                         )}
-                        <span className="text-xs bg-muted border border-border px-2 py-0.5 rounded text-muted-foreground max-w-[150px] truncate">
+                        <span className="max-w-[180px] truncate rounded-full badge-neutral px-2 py-0.5 text-xs">
                           {getEventLabel(log.event)}
                         </span>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-5 py-4">
                       {log.status === 'SENT' ? (
-                        <span className="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded text-[10px] font-bold">
-                          <Check className="h-3 w-3" /> ENVIADO
+                        <span className="inline-flex items-center gap-1 rounded-full badge-primary px-2 py-0.5 text-xs font-medium">
+                          <Check className="h-3 w-3" aria-hidden="true" /> ENVIADO
                         </span>
                       ) : log.status === 'FAILED' ? (
                         <div className="flex flex-col items-start gap-1">
-                          <span className="inline-flex items-center gap-1 bg-destructive/10 text-destructive px-2 py-0.5 rounded text-[10px] font-bold">
-                            <XCircle className="h-3 w-3" /> FALHOU
+                          <span className="inline-flex items-center gap-1 rounded-full badge-danger px-2 py-0.5 text-xs font-medium">
+                            <XCircle className="h-3 w-3" aria-hidden="true" /> FALHOU
                           </span>
                           {log.errorMessage && (
-                            <span className="text-[10px] text-destructive max-w-[180px] truncate" title={log.errorMessage}>
+                            <span className="max-w-[180px] truncate text-xs text-destructive" title={log.errorMessage}>
                               {log.errorMessage}
                             </span>
                           )}
                         </div>
                       ) : (
-                        <span className="inline-flex items-center gap-1 bg-amber-500/10 text-amber-500 px-2 py-0.5 rounded text-[10px] font-bold">
-                          <Loader2 className="h-3 w-3 animate-spin" /> PENDENTE
+                        <span className="inline-flex items-center gap-1 rounded-full badge-warning px-2 py-0.5 text-xs font-medium">
+                          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> PENDENTE
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-xs text-muted-foreground">
-                      {new Date(log.createdAt).toLocaleString('pt-BR')}
+                    <td className="px-5 py-4 text-sm text-muted-foreground tabular-nums">
+                      {formatDateTimeWithPreferences(log.createdAt, displayPreferences)}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-5 py-4 text-right">
                       <div className="flex justify-end gap-2">
                         <button
                           onClick={() => setSelectedLogForPreview(log)}
                           title="Visualizar mensagem"
-                          className="p-1.5 rounded-lg border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                          aria-label="Visualizar mensagem"
+                          className="grid h-8 w-8 place-items-center rounded-md border border-input bg-card text-muted-foreground hover:bg-accent hover:text-foreground transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
                         >
-                          <Eye className="h-3.5 w-3.5" />
+                          <Eye className="h-4 w-4" aria-hidden="true" />
                         </button>
                         {log.status === 'FAILED' && (
                           <button
                             onClick={() => handleRetryLog(log.id)}
                             disabled={retryingLogId === log.id}
                             title="Reenviar notificação"
-                            className="p-1.5 rounded-lg border border-border hover:bg-muted text-primary hover:text-primary/90 transition-colors disabled:opacity-50 cursor-pointer"
+                            aria-label="Reenviar notificação"
+                            className="grid h-8 w-8 place-items-center rounded-md border border-input bg-card text-primary hover:border-primary/40 hover:bg-accent/40 transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
                           >
                             {retryingLogId === log.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                             ) : (
-                              <RotateCcw className="h-3.5 w-3.5" />
+                              <RotateCcw className="h-4 w-4" aria-hidden="true" />
                             )}
                           </button>
                         )}
@@ -311,22 +327,22 @@ export function NotificationLogsPage() {
 
         {/* Pagination controls */}
         {totalPages > 1 && (
-          <div className="bg-muted/10 border-t border-border px-6 py-3.5 flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3.5">
             <span className="text-xs text-muted-foreground">
-              Página <strong>{logsFilters.page}</strong> de <strong>{totalPages}</strong> (Total de {totalLogs} registros)
+              Página <strong className="font-semibold text-foreground tabular-nums">{logsFilters.page}</strong> de <strong className="font-semibold text-foreground tabular-nums">{totalPages}</strong> (Total de <span className="tabular-nums">{totalLogs}</span> registros)
             </span>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setLogsFilters({ ...logsFilters, page: Number(logsFilters.page) - 1 })}
                 disabled={Number(logsFilters.page) === 1}
-                className="px-3 py-1.5 text-xs border border-border rounded-lg hover:bg-muted disabled:opacity-50 cursor-pointer font-semibold transition-colors"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-3 text-xs font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
               >
                 Anterior
               </button>
               <button
                 onClick={() => setLogsFilters({ ...logsFilters, page: Number(logsFilters.page) + 1 })}
                 disabled={Number(logsFilters.page) === totalPages}
-                className="px-3 py-1.5 text-xs border border-border rounded-lg hover:bg-muted disabled:opacity-50 cursor-pointer font-semibold transition-colors"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-3 text-xs font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
               >
                 Próxima
               </button>
@@ -337,47 +353,47 @@ export function NotificationLogsPage() {
 
       {/* MODAL: LOG MESSAGE PREVIEW */}
       {selectedLogForPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center animate-in fade-in duration-200">
-          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" onClick={() => setSelectedLogForPreview(null)} />
-          <div className="bg-card border border-border rounded-2xl w-full max-w-lg p-6 shadow-2xl z-10 animate-in fade-in zoom-in-95 duration-200 flex flex-col space-y-4">
-            <div className="flex items-center justify-between border-b border-border/50 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="fixed inset-0 bg-slate-950/60" onClick={() => setSelectedLogForPreview(null)} />
+          <div className="z-10 mx-4 flex max-h-[calc(100vh-2rem)] w-full max-w-lg flex-col space-y-5 overflow-y-auto rounded-lg border border-border bg-card p-6 animate-in fade-in zoom-in-95 duration-150 ease-out-strong">
+            <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
               <div>
-                <h3 className="text-base font-bold text-foreground">Conteúdo da Notificação</h3>
-                <span className="text-[10px] text-muted-foreground font-mono mt-0.5">ID: {selectedLogForPreview.id}</span>
+                <h3 className="font-heading text-lg font-semibold tracking-[-0.02em] text-foreground">Conteúdo da Notificação</h3>
+                <span className="mt-0.5 block break-all font-mono text-xs text-muted-foreground">ID: {selectedLogForPreview.id}</span>
               </div>
               <button
                 onClick={() => setSelectedLogForPreview(null)}
-                className="text-xs font-bold hover:underline text-muted-foreground hover:text-foreground cursor-pointer"
+                className="rounded-md px-2 py-1 text-sm font-medium text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
               >
                 Fechar
               </button>
             </div>
 
-            <div className="space-y-3 text-xs md:text-sm">
-              <div className="grid grid-cols-3 gap-2 border-b border-border/30 pb-2">
-                <span className="text-muted-foreground font-semibold">Destinatário:</span>
-                <span className="col-span-2 font-mono text-foreground font-semibold">{selectedLogForPreview.to}</span>
+            <div className="space-y-3 text-sm">
+              <div className="grid grid-cols-3 gap-2 border-b border-border pb-3">
+                <span className="font-medium text-muted-foreground">Destinatário:</span>
+                <span className="col-span-2 break-all font-mono font-semibold text-foreground">{selectedLogForPreview.to}</span>
               </div>
               {selectedLogForPreview.subject && (
-                <div className="grid grid-cols-3 gap-2 border-b border-border/30 pb-2">
-                  <span className="text-muted-foreground font-semibold">Assunto:</span>
+                <div className="grid grid-cols-3 gap-2 border-b border-border pb-3">
+                  <span className="font-medium text-muted-foreground">Assunto:</span>
                   <span className="col-span-2 font-medium text-foreground">{selectedLogForPreview.subject}</span>
                 </div>
               )}
-              <div className="grid grid-cols-3 gap-2 border-b border-border/30 pb-2">
-                <span className="text-muted-foreground font-semibold">Gatilho / Evento:</span>
+              <div className="grid grid-cols-3 gap-2 border-b border-border pb-3">
+                <span className="font-medium text-muted-foreground">Gatilho / Evento:</span>
                 <span className="col-span-2 text-foreground font-medium">{getEventLabel(selectedLogForPreview.event)}</span>
               </div>
               <div className="space-y-1.5">
-                <span className="text-muted-foreground font-semibold block">Texto Enviado:</span>
-                <div className="bg-muted/40 border border-border/80 rounded-xl p-3.5 text-xs text-foreground font-sans whitespace-pre-wrap leading-relaxed">
+                <span className="block font-medium text-muted-foreground">Texto Enviado:</span>
+                <div className="whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-4 text-sm leading-relaxed text-foreground">
                   {selectedLogForPreview.body}
                 </div>
               </div>
               {selectedLogForPreview.errorMessage && (
-                <div className="p-3 bg-destructive/10 border border-destructive/15 text-destructive rounded-xl space-y-1">
-                  <span className="font-bold text-[11px] block">Mensagem de Erro do Servidor:</span>
-                  <p className="text-[11px] font-mono leading-relaxed">{selectedLogForPreview.errorMessage}</p>
+                <div className="space-y-1 rounded-lg border alert-danger p-4">
+                  <span className="block text-xs font-semibold">Mensagem de Erro do Servidor:</span>
+                  <p className="break-words font-mono text-xs leading-relaxed">{selectedLogForPreview.errorMessage}</p>
                 </div>
               )}
             </div>

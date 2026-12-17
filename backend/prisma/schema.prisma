@@ -12,6 +12,25 @@ model Clinic {
   name                  String
   address               String?
   phone                 String?
+  // Configurações — perfil/contato (aditivo, ver migração settings)
+  email                 String?
+  website               String?
+  logoKey               String?
+  // Endereço estruturado (address continua como linha legada composta)
+  postalCode            String?
+  street                String?
+  number                String?
+  complement            String?
+  neighborhood          String?
+  city                  String?
+  state                 String?
+  // Horários: { monday: { open, opensAt, closesAt }, ... } (validado no service)
+  openingHours          Json?
+  // Preferências gerais
+  timezone              String                 @default("America/Sao_Paulo")
+  dateFormat            String                 @default("DD/MM/YYYY")
+  // Lembretes: { enabled, channels, appointmentReminderHours, vaccineAdvanceDays }
+  reminderPreferences   Json?
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
   clients               Client[]
@@ -36,10 +55,13 @@ model Clinic {
 
 model User {
   id                String             @id @default(uuid())
+  name              String?
   email             String             @unique
   password          String
   role              Role               @default(STAFF)
   clinicId          String?
+  isActive          Boolean            @default(true)
+  mustChangePassword Boolean           @default(false)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
   clinic            Clinic?            @relation(fields: [clinicId], references: [id])
@@ -99,6 +121,7 @@ model Pet {
   species          String
   breed            String?
   age              Int?
+  photoKey         String?
   clientId         String
   clinicId         String
   createdAt        DateTime          @default(now())

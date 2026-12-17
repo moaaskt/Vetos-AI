@@ -1,8 +1,15 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateVaccineDto } from './dto/create-vaccine.dto';
-import { CreateVaccineProtocolDto, CreateVaccineProtocolDoseDto } from './dto/create-vaccine-protocol.dto';
+import {
+  CreateVaccineProtocolDto,
+  CreateVaccineProtocolDoseDto,
+} from './dto/create-vaccine-protocol.dto';
 import { ApplyVaccineProtocolDto } from './dto/apply-vaccine-protocol.dto';
 import { ApplyScheduledDoseDto } from './dto/apply-scheduled-dose.dto';
 import PDFDocument from 'pdfkit';
@@ -12,9 +19,17 @@ export function normalizeSpecies(species?: string): 'DOG' | 'CAT' | 'OTHER' {
   if (!species) return 'OTHER';
   const clean = species.trim().toLowerCase();
   if (
-    ['cão', 'cao', 'canina', 'canino', 'dog', 'cachorro', 'cadela', 'cadelas', 'cachorros'].some(
-      (term) => clean.includes(term),
-    )
+    [
+      'cão',
+      'cao',
+      'canina',
+      'canino',
+      'dog',
+      'cachorro',
+      'cadela',
+      'cadelas',
+      'cachorros',
+    ].some((term) => clean.includes(term))
   ) {
     return 'DOG';
   }
@@ -132,7 +147,9 @@ export class VaccinesService {
     doc.moveDown(2);
 
     // Dados do Pet e do Proprietário
-    doc.fontSize(12).text('DADOS DO PACIENTE E PROPRIETÁRIO', { underline: true });
+    doc
+      .fontSize(12)
+      .text('DADOS DO PACIENTE E PROPRIETÁRIO', { underline: true });
     doc.moveDown(0.5);
 
     const clientName = pet.client?.name || 'Não informado';
@@ -235,31 +252,74 @@ export class VaccinesService {
 
   // --- MÉTODOS DE PROTOCOLOS VACINAIS (Fase 14B.2) ---
 
+  private validateProtocolData(data: CreateVaccineProtocolDto): void {
+    if (!data?.name?.trim()) {
+      throw new BadRequestException('Informe o nome do protocolo.');
+    }
+    if (!data?.species?.trim()) {
+      throw new BadRequestException('Informe a espécie do protocolo.');
+    }
+    if (!Array.isArray(data.doses) || data.doses.length === 0) {
+      throw new BadRequestException(
+        'O protocolo precisa de pelo menos uma dose.',
+      );
+    }
+    const orders = new Set<number>();
+    for (const dose of data.doses) {
+      if (!dose?.vaccineName?.trim()) {
+        throw new BadRequestException('Informe o nome da vacina de cada dose.');
+      }
+      if (!Number.isInteger(dose.doseOrder) || dose.doseOrder < 1) {
+        throw new BadRequestException(
+          'A ordem de cada dose deve ser um número inteiro a partir de 1.',
+        );
+      }
+      if (orders.has(dose.doseOrder)) {
+        throw new BadRequestException(
+          'Há doses com a mesma ordem no protocolo. Ajuste a ordem das doses.',
+        );
+      }
+      orders.add(dose.doseOrder);
+      if (
+        !Number.isInteger(dose.intervalDays) ||
+        dose.intervalDays < 0 ||
+        dose.intervalDays > 3650
+      ) {
+        throw new BadRequestException(
+          'O intervalo entre doses deve ser um número inteiro de dias entre 0 e 3650.',
+        );
+      }
+    }
+  }
+
   async createProtocol(clinicId: string, data: CreateVaccineProtocolDto) {
-    return this.prisma.vaccineProtocol.create({
-      data: {
-        name: data.name,
-        species: normalizeSpecies(data.species),
-        clinicId,
-        doses: {
-          create: data.doses.map((dose: CreateVaccineProtocolDoseDto) => ({
-            vaccineName: dose.vaccineName,
-            doseOrder: dose.doseOrder,
-            intervalDays: dose.intervalDays,
-          })),
-        },
-      },
-      include: {
-        doses: {
-          orderBy: {
-            doseOrder: 'asc',
+    this.validateProtocolData(data);
+    return this.prisma.vaccineProtocol
+      .create({
+        data: {
+          name: data.name,
+          species: normalizeSpecies(data.species),
+          clinicId,
+          doses: {
+            create: data.doses.map((dose: CreateVaccineProtocolDoseDto) => ({
+              vaccineName: dose.vaccineName,
+              doseOrder: dose.doseOrder,
+              intervalDays: dose.intervalDays,
+            })),
           },
         },
-      },
-    }).then(p => ({
-      ...p,
-      species: normalizeSpecies(p.species),
-    }));
+        include: {
+          doses: {
+            orderBy: {
+              doseOrder: 'asc',
+            },
+          },
+        },
+      })
+      .then((p) => ({
+        ...p,
+        species: normalizeSpecies(p.species),
+      }));
   }
 
   async findAllProtocols(clinicId: string) {
@@ -279,7 +339,7 @@ export class VaccinesService {
       },
     });
 
-    return protocols.map(p => ({
+    return protocols.map((p) => ({
       ...p,
       species: normalizeSpecies(p.species),
     }));
@@ -310,43 +370,51 @@ export class VaccinesService {
     };
   }
 
-  async updateProtocol(clinicId: string, id: string, data: CreateVaccineProtocolDto) {
-    // Valida existência
+  async updateProtocol(
+    clinicId: string,
+    id: string,
+    data: CreateVaccineProtocolDto,
+  ) {
+    this.validateProtocolData(data);
+    // Valida existência e isolamento por clínica
     await this.findOneProtocol(clinicId, id);
 
-    // Deleta as doses antigas para recriá-las (abordagem segura e limpa para evitar conflitos)
-    await this.prisma.vaccineProtocolDose.deleteMany({
-      where: {
-        protocolId: id,
-      },
-    });
-
-    return this.prisma.vaccineProtocol.update({
-      where: {
-        id,
-      },
-      data: {
-        name: data.name,
-        species: normalizeSpecies(data.species),
-        doses: {
-          create: data.doses.map((dose: CreateVaccineProtocolDoseDto) => ({
-            vaccineName: dose.vaccineName,
-            doseOrder: dose.doseOrder,
-            intervalDays: dose.intervalDays,
-          })),
+    // Recria as doses dentro de uma transação: se a atualização falhar,
+    // as doses antigas não são perdidas.
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.vaccineProtocolDose.deleteMany({
+        where: {
+          protocolId: id,
         },
-      },
-      include: {
-        doses: {
-          orderBy: {
-            doseOrder: 'asc',
+      });
+      return tx.vaccineProtocol.update({
+        where: {
+          id,
+        },
+        data: {
+          name: data.name,
+          species: normalizeSpecies(data.species),
+          doses: {
+            create: data.doses.map((dose: CreateVaccineProtocolDoseDto) => ({
+              vaccineName: dose.vaccineName,
+              doseOrder: dose.doseOrder,
+              intervalDays: dose.intervalDays,
+            })),
           },
         },
-      },
-    }).then(p => ({
-      ...p,
-      species: normalizeSpecies(p.species),
-    }));
+        include: {
+          doses: {
+            orderBy: {
+              doseOrder: 'asc',
+            },
+          },
+        },
+      });
+    });
+    return {
+      ...updated,
+      species: normalizeSpecies(updated.species),
+    };
   }
 
   async removeProtocol(clinicId: string, id: string) {
@@ -394,7 +462,9 @@ export class VaccinesService {
     }
 
     if (protocol.doses.length === 0) {
-      throw new NotFoundException('Este protocolo não possui doses configuradas.');
+      throw new NotFoundException(
+        'Este protocolo não possui doses configuradas.',
+      );
     }
 
     const createdRecords = [];
@@ -435,7 +505,11 @@ export class VaccinesService {
     return createdRecords;
   }
 
-  async applyScheduledDose(clinicId: string, vaccineRecordId: string, data: ApplyScheduledDoseDto) {
+  async applyScheduledDose(
+    clinicId: string,
+    vaccineRecordId: string,
+    data: ApplyScheduledDoseDto,
+  ) {
     const record = await this.prisma.vaccineRecord.findFirst({
       where: {
         id: vaccineRecordId,
@@ -499,7 +573,11 @@ export class VaccinesService {
     });
 
     // Se solicitado o recálculo subsequente e a dose faz parte de um protocolo
-    if (data.recalculateSubsequent && record.protocolId && record.protocolDoseId) {
+    if (
+      data.recalculateSubsequent &&
+      record.protocolId &&
+      record.protocolDoseId
+    ) {
       const currentDose = await this.prisma.vaccineProtocolDose.findUnique({
         where: {
           id: record.protocolDoseId,
@@ -521,8 +599,16 @@ export class VaccinesService {
 
         // Ordena as vacinas baseando-se no doseOrder da dose do protocolo
         const sortedSubsequent = subsequentRecords
-          .filter((rec) => rec.protocolDose && rec.protocolDose.doseOrder > currentDose.doseOrder)
-          .sort((a, b) => (a.protocolDose?.doseOrder || 0) - (b.protocolDose?.doseOrder || 0));
+          .filter(
+            (rec) =>
+              rec.protocolDose &&
+              rec.protocolDose.doseOrder > currentDose.doseOrder,
+          )
+          .sort(
+            (a, b) =>
+              (a.protocolDose?.doseOrder || 0) -
+              (b.protocolDose?.doseOrder || 0),
+          );
 
         let lastDate = appliedDate;
 
@@ -530,7 +616,7 @@ export class VaccinesService {
           const interval = subRecord.protocolDose?.intervalDays || 0;
           const nextDate = new Date(lastDate.getTime());
           nextDate.setDate(nextDate.getDate() + interval);
-          
+
           await this.prisma.vaccineRecord.update({
             where: {
               id: subRecord.id,
@@ -552,16 +638,58 @@ export class VaccinesService {
 
   async getUpcomingReminders(
     clinicId: string,
-    filter?: { window?: 'D0' | 'D-1' | 'D-7' | 'OVERDUE' | 'ALL'; search?: string },
+    filter?: {
+      window?: 'D0' | 'D-1' | 'D-7' | 'OVERDUE' | 'ALL';
+      search?: string;
+    },
   ) {
     const searchFilter = filter?.search?.trim()
       ? {
           OR: [
-            { name: { contains: filter.search.trim(), mode: 'insensitive' as const } },
-            { pet: { name: { contains: filter.search.trim(), mode: 'insensitive' as const } } },
-            { pet: { client: { name: { contains: filter.search.trim(), mode: 'insensitive' as const } } } },
-            { pet: { client: { phone: { contains: filter.search.trim(), mode: 'insensitive' as const } } } },
-            { pet: { client: { email: { contains: filter.search.trim(), mode: 'insensitive' as const } } } },
+            {
+              name: {
+                contains: filter.search.trim(),
+                mode: 'insensitive' as const,
+              },
+            },
+            {
+              pet: {
+                name: {
+                  contains: filter.search.trim(),
+                  mode: 'insensitive' as const,
+                },
+              },
+            },
+            {
+              pet: {
+                client: {
+                  name: {
+                    contains: filter.search.trim(),
+                    mode: 'insensitive' as const,
+                  },
+                },
+              },
+            },
+            {
+              pet: {
+                client: {
+                  phone: {
+                    contains: filter.search.trim(),
+                    mode: 'insensitive' as const,
+                  },
+                },
+              },
+            },
+            {
+              pet: {
+                client: {
+                  email: {
+                    contains: filter.search.trim(),
+                    mode: 'insensitive' as const,
+                  },
+                },
+              },
+            },
           ],
         }
       : {};
@@ -598,26 +726,46 @@ export class VaccinesService {
     const utcDate = now.getUTCDate();
 
     const d0Start = new Date(Date.UTC(utcYear, utcMonth, utcDate, 0, 0, 0, 0));
-    const d0End = new Date(Date.UTC(utcYear, utcMonth, utcDate, 23, 59, 59, 999));
+    const d0End = new Date(
+      Date.UTC(utcYear, utcMonth, utcDate, 23, 59, 59, 999),
+    );
 
-    const d1Start = new Date(Date.UTC(utcYear, utcMonth, utcDate + 1, 0, 0, 0, 0));
-    const d1End = new Date(Date.UTC(utcYear, utcMonth, utcDate + 1, 23, 59, 59, 999));
+    const d1Start = new Date(
+      Date.UTC(utcYear, utcMonth, utcDate + 1, 0, 0, 0, 0),
+    );
+    const d1End = new Date(
+      Date.UTC(utcYear, utcMonth, utcDate + 1, 23, 59, 59, 999),
+    );
 
-    const d7Start = new Date(Date.UTC(utcYear, utcMonth, utcDate + 7, 0, 0, 0, 0));
-    const d7End = new Date(Date.UTC(utcYear, utcMonth, utcDate + 7, 23, 59, 59, 999));
+    const d7Start = new Date(
+      Date.UTC(utcYear, utcMonth, utcDate + 7, 0, 0, 0, 0),
+    );
+    const d7End = new Date(
+      Date.UTC(utcYear, utcMonth, utcDate + 7, 23, 59, 59, 999),
+    );
 
     const mapped = records.map((record) => {
-      const targetDate = record.status === 'SCHEDULED' ? record.date : record.nextDoseDate!;
+      const targetDate =
+        record.status === 'SCHEDULED' ? record.date : record.nextDoseDate!;
       const targetTime = targetDate.getTime();
 
       let windowTag: 'D0' | 'D-1' | 'D-7' | 'OVERDUE' | 'UPCOMING';
       if (targetTime < d0Start.getTime()) {
         windowTag = 'OVERDUE';
-      } else if (targetTime >= d0Start.getTime() && targetTime <= d0End.getTime()) {
+      } else if (
+        targetTime >= d0Start.getTime() &&
+        targetTime <= d0End.getTime()
+      ) {
         windowTag = 'D0';
-      } else if (targetTime >= d1Start.getTime() && targetTime <= d1End.getTime()) {
+      } else if (
+        targetTime >= d1Start.getTime() &&
+        targetTime <= d1End.getTime()
+      ) {
         windowTag = 'D-1';
-      } else if (targetTime >= d7Start.getTime() && targetTime <= d7End.getTime()) {
+      } else if (
+        targetTime >= d7Start.getTime() &&
+        targetTime <= d7End.getTime()
+      ) {
         windowTag = 'D-7';
       } else {
         windowTag = 'UPCOMING';
@@ -659,8 +807,12 @@ export class VaccinesService {
             phone: record.pet.client.phone,
           },
         },
-        protocol: record.protocol ? { id: record.protocol.id, name: record.protocol.name } : null,
-        protocolDose: record.protocolDose ? { doseOrder: record.protocolDose.doseOrder } : null,
+        protocol: record.protocol
+          ? { id: record.protocol.id, name: record.protocol.name }
+          : null,
+        protocolDose: record.protocolDose
+          ? { doseOrder: record.protocolDose.doseOrder }
+          : null,
         lastNotification,
       };
     });
@@ -670,13 +822,19 @@ export class VaccinesService {
       if (filter.window === 'D0') return item.window === 'D0';
       if (filter.window === 'D-1') return item.window === 'D-1';
       if (filter.window === 'D-7') {
-        return item.window === 'D-7' || (item.daysUntilDue >= 2 && item.daysUntilDue <= 7);
+        return (
+          item.window === 'D-7' ||
+          (item.daysUntilDue >= 2 && item.daysUntilDue <= 7)
+        );
       }
       if (filter.window === 'OVERDUE') return item.window === 'OVERDUE';
       return true;
     });
 
-    filtered.sort((a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime());
+    filtered.sort(
+      (a, b) =>
+        new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime(),
+    );
 
     return filtered;
   }
@@ -702,7 +860,9 @@ export class VaccinesService {
     });
 
     if (!vaccine) {
-      throw new NotFoundException('Registro de vacina não encontrado nesta clínica.');
+      throw new NotFoundException(
+        'Registro de vacina não encontrado nesta clínica.',
+      );
     }
 
     const client = vaccine.pet?.client;
@@ -710,15 +870,19 @@ export class VaccinesService {
       throw new BadRequestException('Paciente não possui tutor vinculado.');
     }
 
-    const targetDate = vaccine.status === 'SCHEDULED' ? vaccine.date : (vaccine.nextDoseDate || vaccine.date);
+    const targetDate =
+      vaccine.status === 'SCHEDULED'
+        ? vaccine.date
+        : vaccine.nextDoseDate || vaccine.date;
     const formattedDate = targetDate.toLocaleDateString('pt-BR');
 
     let selectedChannels = channels;
     if (!selectedChannels || selectedChannels.length === 0) {
-      selectedChannels = await this.notificationsService.getActiveChannelsForEvent(
-        clinicId,
-        'VACCINE_REMINDER_DAY',
-      );
+      selectedChannels =
+        await this.notificationsService.getActiveChannelsForEvent(
+          clinicId,
+          'VACCINE_REMINDER_DAY',
+        );
     }
 
     if (!selectedChannels || selectedChannels.length === 0) {
@@ -728,7 +892,9 @@ export class VaccinesService {
     }
 
     if (selectedChannels.length === 0) {
-      throw new BadRequestException('Nenhum canal de notificação disponível para este tutor.');
+      throw new BadRequestException(
+        'Nenhum canal de notificação disponível para este tutor.',
+      );
     }
 
     const dispatched: string[] = [];
@@ -863,7 +1029,9 @@ export class VaccinesService {
 
     const conversionRate =
       notifiedVaccinesCount > 0
-        ? Math.round((appliedAfterNotificationCount / notifiedVaccinesCount) * 100)
+        ? Math.round(
+            (appliedAfterNotificationCount / notifiedVaccinesCount) * 100,
+          )
         : 0;
 
     return {
@@ -878,4 +1046,3 @@ export class VaccinesService {
     };
   }
 }
-

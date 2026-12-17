@@ -295,8 +295,10 @@ Equipe ${clinicName}`;
 
     const formattedCpf = cleanCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
 
-    return this.prisma.consentTerm.update({
-      where: { id: term.id },
+    // Reivindica a assinatura atomicamente: duas submissões simultâneas com o
+    // mesmo link não sobrescrevem a auditoria uma da outra.
+    const claimed = await this.prisma.consentTerm.updateMany({
+      where: { id: term.id, tutorSigned: false, status: DocumentStatus.SIGNED },
       data: {
         tutorSigned: true,
         tutorSignedAt: new Date(),
@@ -304,6 +306,30 @@ Equipe ${clinicName}`;
         tutorSignatureCpf: formattedCpf,
         tutorSignatureIp: data.ip,
         tutorSignatureUserAgent: data.userAgent,
+      },
+    });
+    if (claimed.count === 0) {
+      throw new BadRequestException('Este termo de consentimento já foi assinado pelo tutor.');
+    }
+
+    // Retorno público (hash é a credencial): whitelist, sem ids internos.
+    return this.prisma.consentTerm.findUnique({
+      where: { id: term.id },
+      select: {
+        id: true,
+        finalText: true,
+        status: true,
+        documentHash: true,
+        signedAt: true,
+        verificationUrl: true,
+        verificationQrCode: true,
+        tutorSigned: true,
+        tutorSignedAt: true,
+        tutorSignatureName: true,
+        tutorSignatureCpf: true,
+        tutorSignatureIp: true,
+        tutorSignatureUserAgent: true,
+        petId: true,
       },
     });
   }

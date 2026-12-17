@@ -13,11 +13,14 @@ export function AppointmentSummaryBar({ appointments, visibleCount }: Appointmen
   const cancelled = appointments.filter((appointment) => appointment.status === 'CANCELLED').length
 
   return (
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric icon={CalendarDays} label="Visíveis" value={visibleCount} tone="text-primary bg-primary/10 border-primary/15" />
-      <Metric icon={Clock} label="Agendadas" value={scheduled} tone="text-amber-700 bg-amber-500/10 border-amber-500/20 dark:text-amber-200" />
-      <Metric icon={CheckCircle2} label="Concluídas" value={completed} tone="text-emerald-700 bg-emerald-500/10 border-emerald-500/20 dark:text-emerald-200" />
-      <Metric icon={XCircle} label="Canceladas" value={cancelled} tone="text-rose-700 bg-rose-500/10 border-rose-500/20 dark:text-rose-200" />
+    <section
+      aria-label="Resumo da agenda"
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border xl:grid-cols-4"
+    >
+      <Metric icon={CalendarDays} label="Visíveis" value={visibleCount} iconClassName="text-muted-foreground" />
+      <Metric icon={Clock} label="Agendadas" value={scheduled} iconClassName="text-primary" />
+      <Metric icon={CheckCircle2} label="Concluídas" value={completed} iconClassName="text-emerald-600" />
+      <Metric icon={XCircle} label="Canceladas" value={cancelled} iconClassName="text-rose-600" />
     </section>
   )
 }
@@ -26,22 +29,20 @@ function Metric({
   icon: Icon,
   label,
   value,
-  tone,
+  iconClassName,
 }: {
   icon: ComponentType<{ className?: string }>
   label: string
   value: number
-  tone: string
+  iconClassName: string
 }) {
   return (
-    <div className="flex items-center justify-between rounded-lg border border-border bg-card p-4 shadow-sm">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
-      </div>
-      <span className={`flex h-10 w-10 items-center justify-center rounded-lg border ${tone}`}>
-        <Icon className="h-5 w-5" />
-      </span>
+    <div className="space-y-1.5 bg-card p-4">
+      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <Icon className={`h-4 w-4 shrink-0 ${iconClassName}`} />
+        {label}
+      </p>
+      <p className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">{value}</p>
     </div>
   )
 }

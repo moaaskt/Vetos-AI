@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, UseGuards } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -21,7 +21,7 @@ export class DashboardController {
   @Get('super-admin/metrics')
   getSuperAdminMetrics(@CurrentUser() user: any) {
     if (user.role !== 'SUPERADMIN') {
-      throw new Error('Unauthorized');
+      throw new ForbiddenException('Acesso restrito ao super admin.');
     }
     return this.dashboardService.getSuperAdminMetrics();
   }

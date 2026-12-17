@@ -9,14 +9,14 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, description, badge, action }: PageHeaderProps) {
   return (
-    <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-b border-border/60 pb-6 rounded-xl p-4 -mx-4 md:-mx-8 px-4 md:px-8">
-      <div className="space-y-1.5">
+    <div className="mb-6 flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-center md:justify-between">
+      <div className="space-y-1">
         {badge && (
-          <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary border border-primary/15">
+          <span className="inline-flex items-center rounded-full badge-primary px-2.5 py-0.5 text-xs font-medium">
             {badge}
           </span>
         )}
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">{title}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground">{title}</h1>
         <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
       </div>
       <div className="flex shrink-0 items-center gap-3">

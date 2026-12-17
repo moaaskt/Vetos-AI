@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api } from '../../lib/api';
+import { api, apiErrorMessage } from '../../lib/api';
 import { useTutorAuth } from '../../context/TutorAuthContext';
+import { AlertCircle, PawPrint } from 'lucide-react';
 
 export function TutorVerify() {
   const [searchParams] = useSearchParams();
@@ -10,8 +11,13 @@ export function TutorVerify() {
   
   const [status, setStatus] = useState<'verifying' | 'error'>('verifying');
   const [errorMsg, setErrorMsg] = useState('');
+  // O link é de uso único: verificar uma só vez, mesmo com re-render/StrictMode.
+  const verificationStarted = useRef(false);
 
   useEffect(() => {
+    if (verificationStarted.current) return;
+    verificationStarted.current = true;
+
     const verifyToken = async () => {
       const token = searchParams.get('token');
       
@@ -27,9 +33,9 @@ export function TutorVerify() {
         
         loginWithToken(accessToken, refreshToken, tutor);
         navigate('/tutor', { replace: true });
-      } catch (err: any) {
+      } catch (err) {
         setStatus('error');
-        setErrorMsg(err.response?.data?.message || 'O link de acesso é inválido ou expirou.');
+        setErrorMsg(apiErrorMessage(err, 'O link de acesso é inválido ou expirou.'));
       }
     };
 
@@ -37,38 +43,49 @@ export function TutorVerify() {
   }, [searchParams, navigate, loginWithToken]);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10 text-center">
+    <main className="grid min-h-screen place-items-center bg-background px-4 py-10 font-sans text-foreground">
+      <section className="w-full max-w-md">
+        <div className="mb-8 flex items-center justify-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <PawPrint className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+          </div>
+          <div>
+            <p className="flex items-center gap-2 font-heading text-2xl font-semibold tracking-[-0.02em]">
+              VetOS
+              <span className="rounded-full badge-primary px-2.5 py-0.5 font-sans text-xs font-medium">Tutor</span>
+            </p>
+            <p className="text-sm text-muted-foreground">Portal do tutor</p>
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-border bg-card p-6 text-center sm:p-8">
           {status === 'verifying' ? (
-            <div>
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-              <h2 className="text-xl font-medium text-gray-900">Autenticando...</h2>
-              <p className="mt-2 text-sm text-gray-500">
+            <div aria-busy="true">
+              <div className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-2 border-muted border-t-primary" aria-hidden="true"></div>
+              <h1 className="font-heading text-xl font-semibold tracking-[-0.02em] text-foreground">Autenticando...</h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                 Verificando seu acesso seguro. Aguarde um momento.
               </p>
             </div>
           ) : (
-            <div>
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 mb-4">
-                <svg className="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
+            <div role="alert">
+              <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full icon-danger">
+                <AlertCircle className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h2 className="text-xl font-medium text-gray-900">Acesso negado</h2>
-              <p className="mt-2 text-sm text-gray-500 mb-6">
+              <h1 className="font-heading text-xl font-semibold tracking-[-0.02em] text-foreground">Acesso negado</h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                 {errorMsg}
               </p>
               <button
                 onClick={() => navigate('/tutor/login')}
-                className="w-full inline-flex justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
+                className="mt-6 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               >
                 Solicitar novo acesso
               </button>
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

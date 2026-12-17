@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import {
-  Bell,
   Mail,
   MessageSquare,
   FileText,
@@ -14,92 +13,83 @@ export function MessagingHubPage() {
   const hubItems = [
     {
       title: 'Reengajamento por IA (Retenção)',
-      description: 'Identifique tutores inativos (>90 dias) e envie lembretes gerados por LLM via BullMQ.',
+      description: 'Identifique tutores inativos há mais de 90 dias e envie lembretes de retorno gerados por IA.',
       icon: Sparkles,
       href: '/settings/messaging/reengagement',
-      color: 'text-rose-500 bg-rose-500/10 border-rose-500/20',
     },
     {
       title: 'Servidor de E-mail (SMTP)',
       description: 'Configure servidores SMTP reais para envios de e-mails administrativos.',
       icon: Mail,
       href: '/settings/messaging/smtp',
-      color: 'text-blue-500 bg-blue-500/10 border-blue-500/20',
     },
     {
       title: 'WhatsApp (Meta Cloud API)',
       description: 'API Oficial da Meta: credenciais Graph API, verificação de webhook e status.',
       icon: MessageSquare,
       href: '/settings/messaging/whatsapp',
-      color: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20',
     },
     {
       title: 'Modelos de Mensagem (Templates)',
       description: 'Customize e-mails e mensagens de lembretes ou consultas.',
       icon: FileText,
       href: '/settings/messaging/templates',
-      color: 'text-purple-500 bg-purple-500/10 border-purple-500/20',
     },
     {
       title: 'Histórico de Envios (Logs)',
       description: 'Monitore o status de cada notificação entregue e tente reenvios.',
       icon: History,
       href: '/settings/messaging/logs',
-      color: 'text-amber-500 bg-amber-500/10 border-amber-500/20',
     },
   ]
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto animate-in fade-in duration-300">
+    <div className="mx-auto max-w-6xl space-y-6">
       {/* Header Area */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-5">
+      <div className="border-b border-border pb-5">
         <div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-            <Link to="/settings" className="hover:text-foreground transition-colors flex items-center gap-1 cursor-pointer">
-              <ArrowLeft className="h-3 w-3" />
+            <Link to="/settings" className="flex items-center gap-1 hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 rounded-sm">
+              <ArrowLeft className="h-3 w-3" aria-hidden="true" />
               Configurações
             </Link>
             <span>/</span>
             <span className="text-foreground font-medium">Mensageria e Notificações</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-            <Bell className="h-6 w-6 text-primary" />
-            Mensageria e Notificações
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1.5">
+          <h1 className="font-heading text-2xl font-semibold tracking-[-0.02em] text-foreground">Mensageria e Notificações</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Gerencie servidores de e-mail, automatize templates e monitore o status de envio de notificações da clínica.
           </p>
         </div>
       </div>
 
-      {/* Grid de Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {hubItems.map((item) => {
+      {/* Lista de canais e ferramentas */}
+      <nav aria-label="Ferramentas de mensageria" className="overflow-hidden rounded-lg border border-border bg-card">
+        <ul className="divide-y divide-border">
+          {hubItems.map((item) => {
           const Icon = item.icon
           return (
-            <Link
-              key={item.title}
-              to={item.href}
-              className="group block bg-card hover:bg-muted/40 rounded-2xl border border-border/80 hover:border-border p-6 shadow-sm hover:shadow transition-all duration-200 cursor-pointer relative overflow-hidden"
-            >
-              <div className="flex items-start gap-4">
-                <div className={`p-3 rounded-xl border shrink-0 ${item.color}`}>
-                  <Icon className="h-6 w-6" />
-                </div>
-                <div className="space-y-1.5 flex-1 pr-6">
-                  <h3 className="font-semibold text-foreground text-base group-hover:text-primary transition-colors">
+            <li key={item.title}>
+              <Link
+                to={item.href}
+                className="group flex min-h-16 items-center gap-4 px-5 py-4 transition-[background-color,transform] duration-150 ease-out-strong hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70 active:scale-[0.99]"
+              >
+                <Icon className="h-5 w-5 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-primary" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-foreground transition-colors duration-150 group-hover:text-primary">
                     {item.title}
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
+                  </span>
+                  <span className="mt-0.5 block max-w-2xl text-sm leading-relaxed text-muted-foreground">
                     {item.description}
-                  </p>
-                </div>
-                <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary absolute right-6 top-1/2 -translate-y-1/2 transition-all group-hover:translate-x-1" />
-              </div>
-            </Link>
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-[color,transform] duration-150 ease-out-strong group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+              </Link>
+            </li>
           )
-        })}
-      </div>
+          })}
+        </ul>
+      </nav>
     </div>
   )
 }

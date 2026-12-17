@@ -8,6 +8,16 @@ export class TutorProfileService {
   async getProfile(tutorIdentityId: string) {
     const identity = await this.prisma.tutorIdentity.findUnique({
       where: { id: tutorIdentityId },
+      select: {
+        publicId: true,
+        name: true,
+        primaryEmail: true,
+        primaryWhatsapp: true,
+        preferredChannel: true,
+        locale: true,
+        timezone: true,
+        cpf: true,
+      },
     });
 
     if (!identity) {
@@ -15,8 +25,9 @@ export class TutorProfileService {
     }
 
     let maskedCpf = undefined;
-    if (identity.cpf) {
-      maskedCpf = `***.${identity.cpf.substring(3, 6)}.${identity.cpf.substring(6, 9)}-**`;
+    const cpfDigits = identity.cpf?.replace(/\D/g, '');
+    if (cpfDigits && cpfDigits.length === 11) {
+      maskedCpf = `***.${cpfDigits.substring(3, 6)}.${cpfDigits.substring(6, 9)}-**`;
     }
 
     return {

@@ -1,8 +1,6 @@
 @import "tailwindcss";
 @plugin "tailwindcss-animate";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -35,10 +33,15 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* Motion: strong ease-out for UI feedback (Emil Kowalski) */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
   :root {
+    /* VetOS é só modo claro (decisão do Moacir, 2026-12-15) */
+    color-scheme: light;
     --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -73,37 +76,26 @@
     --ring: oklch(0.55 0.11 180);
     
     --radius: 0.7rem;
-  }
 
-  .dark {
-    /* Calm healthcare SaaS palette (Dark Mode) */
-    --background: oklch(0.18 0.012 235);
-    --foreground: oklch(0.94 0.012 225);
-    
-    --card: oklch(0.22 0.012 230);
-    --card-foreground: oklch(0.94 0.012 225);
-    
-    --popover: oklch(0.23 0.012 230);
-    --popover-foreground: oklch(0.94 0.012 225);
-    
-    --primary: oklch(0.62 0.07 183);
-    --primary-foreground: oklch(0.98 0.004 185);
-    
-    --secondary: oklch(0.28 0.012 230);
-    --secondary-foreground: oklch(0.92 0.012 225);
-    
-    --muted: oklch(0.28 0.012 230);
-    --muted-foreground: oklch(0.72 0.014 225);
-    
-    --accent: oklch(0.30 0.014 220);
-    --accent-foreground: oklch(0.94 0.012 225);
-    
-    --destructive: oklch(0.64 0.14 25);
-    --destructive-foreground: oklch(0.98 0.004 25);
-    
-    --border: oklch(0.32 0.012 230);
-    --input: oklch(0.34 0.012 230);
-    --ring: oklch(0.62 0.07 183);
+    /* Status sólidos (sem pastel/neon — decisão do Moacir, 2026-12-15).
+       Fundo sólido escuro + texto claro, contraste AA ou melhor:
+       primary teal-800 7.6:1 · success emerald-700 5.5:1 · danger red-700 6.5:1
+       warning amber-500 + amber-950 7.0:1 · info blue-700 6.7:1
+       violet-700 7.1:1 · neutral slate-700 10.4:1 */
+    --status-primary: #115e59;
+    --status-primary-foreground: #ffffff;
+    --status-success: #047857;
+    --status-success-foreground: #ffffff;
+    --status-danger: #b91c1c;
+    --status-danger-foreground: #ffffff;
+    --status-warning: #f59e0b;
+    --status-warning-foreground: #451a03;
+    --status-info: #1d4ed8;
+    --status-info-foreground: #ffffff;
+    --status-violet: #6d28d9;
+    --status-violet-foreground: #ffffff;
+    --status-neutral: #334155;
+    --status-neutral-foreground: #ffffff;
   }
 }
 
@@ -111,10 +103,143 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     text-rendering: geometricPrecision;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 28%, transparent);
+    color: var(--foreground);
+  }
+  input,
+  textarea,
+  select {
+    caret-color: var(--primary);
+  }
+  /* Browser surfaces follow the palette instead of shipping defaults */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 45%, transparent) transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/*
+ * Badges, chips e ícones de status: cor SÓLIDA (nada de fundo pastel com
+ * texto colorido). Usar estas classes em vez de fundos claros tipo
+ * emerald-50 ou tints translúcidos em badges/spans/chips/alertas pequenos.
+ * Não combinar com utilitários de cor de fundo/texto/borda no mesmo
+ * elemento (utilitário venceria a classe do componente).
+ */
+@layer components {
+  .badge-primary,
+  .icon-primary,
+  .solid-primary {
+    background-color: var(--status-primary);
+    color: var(--status-primary-foreground);
+    border-color: var(--status-primary);
+  }
+  .badge-success,
+  .icon-success,
+  .solid-success {
+    background-color: var(--status-success);
+    color: var(--status-success-foreground);
+    border-color: var(--status-success);
+  }
+  .badge-danger,
+  .icon-danger,
+  .solid-danger {
+    background-color: var(--status-danger);
+    color: var(--status-danger-foreground);
+    border-color: var(--status-danger);
+  }
+  .badge-warning,
+  .icon-warning,
+  .solid-warning {
+    background-color: var(--status-warning);
+    color: var(--status-warning-foreground);
+    border-color: var(--status-warning);
+  }
+  .badge-info,
+  .icon-info,
+  .solid-info {
+    background-color: var(--status-info);
+    color: var(--status-info-foreground);
+    border-color: var(--status-info);
+  }
+  .badge-violet,
+  .icon-violet,
+  .solid-violet {
+    background-color: var(--status-violet);
+    color: var(--status-violet-foreground);
+    border-color: var(--status-violet);
+  }
+  .badge-neutral,
+  .icon-neutral,
+  .solid-neutral {
+    background-color: var(--status-neutral);
+    color: var(--status-neutral-foreground);
+    border-color: var(--status-neutral);
+  }
+
+  /*
+   * Alertas/caixas grandes: superfície branca neutra com borda forte e
+   * faixa lateral sólida da cor semântica — sem virar bloco colorido
+   * gigante nem caixa pastel. O destaque sólido fica no badge/ícone.
+   */
+  .alert-primary {
+    background-color: var(--card);
+    color: var(--foreground);
+    border-color: var(--status-primary);
+    box-shadow: inset 4px 0 0 var(--status-primary);
+  }
+  .alert-success {
+    background-color: var(--card);
+    color: var(--foreground);
+    border-color: var(--status-success);
+    box-shadow: inset 4px 0 0 var(--status-success);
+  }
+  .alert-danger {
+    background-color: var(--card);
+    color: var(--foreground);
+    border-color: var(--status-danger);
+    box-shadow: inset 4px 0 0 var(--status-danger);
+  }
+  .alert-warning {
+    background-color: var(--card);
+    color: var(--foreground);
+    border-color: #b45309;
+    box-shadow: inset 4px 0 0 var(--status-warning);
+  }
+  .alert-info {
+    background-color: var(--card);
+    color: var(--foreground);
+    border-color: var(--status-info);
+    box-shadow: inset 4px 0 0 var(--status-info);
+  }
+
+  /* Item/cartão selecionado: branco com contorno teal forte, sem tint. */
+  .surface-selected {
+    background-color: var(--card);
+    color: var(--foreground);
+    border-color: var(--status-primary);
+    box-shadow: inset 0 0 0 1px var(--status-primary);
   }
 }
 

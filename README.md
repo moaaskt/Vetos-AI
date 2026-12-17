@@ -1,6 +1,7 @@
 <div align="center">
 
-# 🐾 VetOS AI
+# 🐾 VetOS AI 
+[![Desenvolvimento](https://img.shields.io/badge/Desenvolvimento-Cont%C3%ADnuo-FF9800?style=for-the-badge&logo=github&logoColor=white)](https://github.com/moaaskt/vetos-ai)
 ### Sistema Operacional & SaaS Multi-tenant para Clínicas Veterinárias
 
 Plataforma completa de gestão clínica e hospitalar veterinária com isolamento lógico multi-tenant, prontuário eletrônico avançado, motor de automações/filas assíncronas e aceite digital de termos com trilha de auditoria.

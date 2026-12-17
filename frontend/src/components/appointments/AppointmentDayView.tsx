@@ -19,13 +19,15 @@ export function AppointmentDayView({
   const dayAppointments = appointmentsForDay(appointments, selectedDate)
 
   return (
-    <section className="rounded-lg border border-border bg-card shadow-sm">
+    <section className="overflow-hidden rounded-lg border border-border bg-card">
       <header className="flex flex-col gap-1 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold capitalize text-foreground">{formatDayLabel(selectedDate)}</h2>
-          <p className="text-xs font-medium text-muted-foreground">Agenda operacional por horário</p>
+          <h2 className="text-base font-semibold capitalize tracking-tight text-foreground">{formatDayLabel(selectedDate)}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">Agenda operacional por horário</p>
         </div>
-        <span className="text-xs font-bold uppercase text-primary">{dayAppointments.length} consultas</span>
+        <span className="inline-flex w-fit items-center rounded-full badge-primary px-2.5 py-1 text-xs font-semibold tabular-nums">
+          {dayAppointments.length} consultas
+        </span>
       </header>
 
       <div className="hidden divide-y divide-border md:block">
@@ -33,11 +35,11 @@ export function AppointmentDayView({
           const appointmentsInSlot = dayAppointments.filter((appointment) => appointmentDate(appointment).getHours() === hour)
 
           return (
-            <div key={hour} className="grid min-h-28 grid-cols-[84px_minmax(0,1fr)]">
-              <div className="border-r border-border bg-muted/25 px-4 py-4 text-xs font-bold text-muted-foreground">
+            <div key={hour} className={`grid grid-cols-[76px_minmax(0,1fr)] ${appointmentsInSlot.length > 0 ? 'min-h-28' : 'min-h-14'}`}>
+              <div className="border-r border-border bg-muted/30 px-4 py-3.5 text-sm font-semibold text-muted-foreground tabular-nums">
                 {String(hour).padStart(2, '0')}:00
               </div>
-              <div className="grid gap-3 p-4 lg:grid-cols-2">
+              <div className="grid content-start gap-3 p-3 lg:grid-cols-2">
                 {appointmentsInSlot.length > 0 ? (
                   appointmentsInSlot.map((appointment) => (
                     <AppointmentCard
@@ -48,7 +50,7 @@ export function AppointmentDayView({
                     />
                   ))
                 ) : (
-                  <span className="flex items-center text-xs font-medium text-muted-foreground">Horário livre</span>
+                  <span className="flex items-center px-1 text-xs text-muted-foreground">Horário livre</span>
                 )}
               </div>
             </div>
@@ -73,10 +75,10 @@ export function AppointmentDayView({
 
 function EmptyCalendarMessage() {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-8 text-center">
-      <CalendarDays className="h-7 w-7 text-muted-foreground" />
+    <div className="flex flex-col items-start gap-1.5 px-1 py-6">
+      <CalendarDays className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
       <p className="text-sm font-semibold text-foreground">Nenhuma consulta neste dia</p>
-      <p className="text-xs font-medium text-muted-foreground">Use Nova consulta para preencher este horário.</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">Use Nova consulta para preencher este horário.</p>
     </div>
   )
 }

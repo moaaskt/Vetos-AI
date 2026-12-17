@@ -127,36 +127,36 @@ export function AnamnesisCopilotModal({
   const urgencyBadgeStyle = (level: string) => {
     switch (level) {
       case 'CRITICAL':
-        return 'bg-rose-500/15 text-rose-600 border-rose-500/30 animate-pulse';
+        return 'badge-danger';
       case 'HIGH':
-        return 'bg-amber-500/15 text-amber-600 border-amber-500/30';
+        return 'badge-warning';
       case 'MEDIUM':
-        return 'bg-blue-500/15 text-blue-600 border-blue-500/30';
+        return 'badge-info';
       default:
-        return 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30';
+        return 'badge-success';
     }
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="border-b border-border/60 pb-3">
-          <DialogTitle className="flex items-center gap-2 text-lg font-bold text-foreground">
-            <span className="p-1.5 rounded-lg bg-gradient-to-br from-purple-500/20 to-indigo-500/20 text-purple-600 border border-purple-500/20 shadow-sm">
+        <DialogHeader className="border-b border-border pb-3">
+          <DialogTitle className="flex items-center gap-2 font-heading text-lg font-semibold tracking-[-0.02em] text-foreground">
+            <span className="rounded-lg border icon-primary p-1.5">
               <Sparkles className="h-5 w-5" />
             </span>
             Copilot de Anamnese & Apoio Diagnóstico
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
+          <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
             Apoio à decisão clínica para <strong>{petName}</strong> baseado em literatura veterinária e correlação CID-V. Dados sanitizados com conformidade LGPD.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 py-2">
           {/* Seção de Entrada de Sintomas */}
-          <div className="space-y-3 bg-muted/30 p-4 rounded-xl border border-border/80">
+          <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
             <label className="block space-y-1.5">
-              <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
                 <Stethoscope className="h-3.5 w-3.5 text-primary" />
                 Sintomas e Queixa Principal
               </span>
@@ -164,12 +164,12 @@ export function AnamnesisCopilotModal({
                 value={symptoms}
                 onChange={(e) => setSymptoms(e.target.value)}
                 placeholder="Ex: Vômito persistente há 24h, apatia, fezes pastosas, recusa de ração..."
-                className="w-full min-h-[85px] rounded-lg border border-input bg-card px-3 py-2 text-xs font-medium text-foreground placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-sm"
+                className="min-h-[85px] w-full rounded-lg border border-input bg-card px-3 py-2 text-sm leading-relaxed text-foreground transition-[border-color] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
               />
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-muted-foreground">
+              <span className="text-sm font-medium text-muted-foreground">
                 Observações ou Suspeitas Preliminares (Opcional)
               </span>
               <input
@@ -177,19 +177,19 @@ export function AnamnesisCopilotModal({
                 value={additionalNotes}
                 onChange={(e) => setAdditionalNotes(e.target.value)}
                 placeholder="Ex: Ingestão de corpo estranho há 2 dias, histórico de atopia..."
-                className="w-full h-8 rounded-lg border border-input bg-card px-3 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground transition-[border-color] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
               />
             </label>
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] text-muted-foreground/80 font-medium">
+              <span className="text-xs text-muted-foreground">
                 Alimentado por Groq Llama 3.1 70B • Timeout 15s • Pseudonimização LGPD ativa
               </span>
               <Button
                 type="button"
                 onClick={handleConsultCopilot}
                 disabled={loading || !symptoms.trim()}
-                className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-xs h-8 px-4 rounded-lg hover:opacity-90 transition-opacity gap-1.5 shadow-sm"
+                className="shrink-0 gap-1.5"
               >
                 {loading ? (
                   <>
@@ -208,35 +208,35 @@ export function AnamnesisCopilotModal({
 
           {/* Mensagem de Erro Amigável */}
           {errorMsg && (
-            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-semibold animate-in fade-in-0 duration-200">
-              <XCircle className="h-4 w-4 shrink-0" />
+            <div className="flex items-center gap-2.5 rounded-lg border alert-danger px-4 py-3 text-sm font-medium text-foreground animate-in fade-in-0 duration-200" role="alert">
+              <XCircle className="h-4 w-4 shrink-0 text-destructive" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Resultado da Sugestão da IA */}
           {suggestion && (
-            <div className="space-y-4 animate-in fade-in-0 duration-300">
+            <div className="space-y-4 animate-in fade-in-0 duration-200">
               {/* Card de Resumo e Urgência */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-card border border-border shadow-sm">
+              <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center">
                 <div className="space-y-0.5">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Resumo do Quadro Clínico
                   </span>
-                  <p className="text-xs font-semibold text-foreground leading-relaxed">
+                  <p className="text-sm font-medium leading-relaxed text-foreground">
                     {suggestion.summary}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span
-                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold border uppercase tracking-wider ${urgencyBadgeStyle(
+                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${urgencyBadgeStyle(
                       suggestion.urgencyLevel,
                     )}`}
                   >
                     Urgência: {suggestion.urgencyLevel}
                   </span>
                   {suggestion.source === 'FALLBACK' && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-muted text-muted-foreground border border-border">
+                    <span className="inline-flex items-center rounded-full border badge-neutral px-2 py-0.5 text-xs font-medium">
                       Modo Offline
                     </span>
                   )}
@@ -245,8 +245,8 @@ export function AnamnesisCopilotModal({
 
               {/* Grid: Hipóteses Diagnósticas CID-V */}
               <div className="space-y-2">
-                <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Activity className="h-3.5 w-3.5 text-indigo-500" />
+                <h4 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                  <Activity className="h-4 w-4 text-primary" />
                   Hipóteses Diagnósticas Diferenciais (CID-V)
                 </h4>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -254,31 +254,31 @@ export function AnamnesisCopilotModal({
                     (d: DiagnosticHypothesis, idx: number) => (
                       <div
                         key={idx}
-                        className="p-3 rounded-xl bg-muted/20 border border-border/80 hover:border-primary/30 transition-all flex flex-col justify-between space-y-2"
+                        className="flex flex-col justify-between space-y-2 rounded-lg border border-border bg-card p-3 transition-[border-color] duration-150 ease-out-strong hover:border-primary/40"
                       >
                         <div className="space-y-1">
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-xs font-bold text-foreground leading-snug">
+                            <span className="text-sm font-semibold leading-snug text-foreground">
                               {d.name}
                             </span>
                             <span
-                              className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border uppercase shrink-0 ${
+                              className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${
                                 d.probability === 'ALTA'
-                                  ? 'bg-rose-500/10 text-rose-600 border-rose-500/20'
+                                  ? 'badge-danger'
                                   : d.probability === 'MEDIA'
-                                  ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
-                                  : 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
+                                  ? 'badge-warning'
+                                  : 'badge-success'
                               }`}
                             >
                               {d.probability}
                             </span>
                           </div>
-                          <p className="text-[11px] text-muted-foreground leading-relaxed">
+                          <p className="text-xs leading-relaxed text-muted-foreground">
                             {d.justification}
                           </p>
                         </div>
-                        <div className="pt-1 border-t border-border/40 flex items-center justify-between text-[10px]">
-                          <span className="font-extrabold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20 select-all cursor-pointer">
+                        <div className="flex items-center justify-between border-t border-border pt-2 text-xs">
+                          <span className="select-all rounded-md border badge-primary px-2 py-0.5 font-mono text-xs font-medium tabular-nums">
                             {d.cidV}
                           </span>
                         </div>
@@ -290,8 +290,8 @@ export function AnamnesisCopilotModal({
 
               {/* Grid: Exames Recomendados */}
               <div className="space-y-2">
-                <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <Stethoscope className="h-3.5 w-3.5 text-purple-500" />
+                <h4 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                  <Stethoscope className="h-4 w-4 text-primary" />
                   Exames Complementares Sugeridos
                 </h4>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -299,21 +299,21 @@ export function AnamnesisCopilotModal({
                     (e: RecommendedExam, idx: number) => (
                       <div
                         key={idx}
-                        className="p-2.5 rounded-xl bg-muted/20 border border-border/80 flex items-start justify-between gap-2 text-xs"
+                        className="flex items-start justify-between gap-2 rounded-lg border border-border bg-card p-3"
                       >
                         <div className="space-y-0.5">
-                          <span className="font-bold text-foreground block">
+                          <span className="block text-sm font-semibold text-foreground">
                             {e.name}
                           </span>
-                          <span className="text-[11px] text-muted-foreground block">
+                          <span className="block text-xs leading-relaxed text-muted-foreground">
                             {e.reason}
                           </span>
                         </div>
                         <span
-                          className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase shrink-0 border ${
+                          className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${
                             e.priority === 'ESSENCIAL'
-                              ? 'bg-purple-500/10 text-purple-600 border-purple-500/20'
-                              : 'bg-muted text-muted-foreground border-border'
+                              ? 'badge-primary'
+                              : 'badge-neutral'
                           }`}
                         >
                           {e.priority}
@@ -326,12 +326,12 @@ export function AnamnesisCopilotModal({
 
               {/* Alertas de Risco */}
               {suggestion.riskAlerts && suggestion.riskAlerts.length > 0 && (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1">
-                  <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                <div className="space-y-1 rounded-lg border alert-warning p-3">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-amber-700">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     Alertas de Fatores de Risco & Contraindicações
                   </span>
-                  <ul className="text-xs text-amber-900/90 dark:text-amber-200/90 space-y-0.5 list-disc list-inside font-medium">
+                  <ul className="list-inside list-disc space-y-0.5 text-sm leading-relaxed text-amber-900">
                     {suggestion.riskAlerts.map((alert: string, idx: number) => (
                       <li key={idx}>{alert}</li>
                     ))}
@@ -342,12 +342,12 @@ export function AnamnesisCopilotModal({
               {/* Condutas Sugeridas */}
               {suggestion.suggestedConduct &&
                 suggestion.suggestedConduct.length > 0 && (
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                  <div className="space-y-1 rounded-lg border alert-success p-3">
+                    <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Condutas Terapêuticas & Suporte Imediato
                     </span>
-                    <ul className="text-xs text-emerald-900/90 dark:text-emerald-200/90 space-y-0.5 list-disc list-inside font-medium">
+                    <ul className="list-inside list-disc space-y-0.5 text-sm leading-relaxed text-emerald-900">
                       {suggestion.suggestedConduct.map(
                         (conduct: string, idx: number) => (
                           <li key={idx}>{conduct}</li>
@@ -358,14 +358,13 @@ export function AnamnesisCopilotModal({
                 )}
 
               {/* Botões de Ação do Modal */}
-              <div className="pt-3 border-t border-border flex items-center justify-end gap-2.5">
+              <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={onClose}
-                  className="text-xs font-semibold"
-                >
+                  >
                   Fechar
                 </Button>
                 <Button
@@ -373,11 +372,11 @@ export function AnamnesisCopilotModal({
                   size="sm"
                   onClick={handleApply}
                   disabled={copied}
-                  className="bg-primary text-primary-foreground font-bold text-xs gap-1.5 shadow-sm"
+                  className="gap-1.5"
                 >
                   {copied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      <Check className="h-3.5 w-3.5" />
                       Copiado para o Prontuário!
                     </>
                   ) : (

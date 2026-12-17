@@ -4,6 +4,7 @@ import { api } from '../lib/api'
 import { PrintReceita } from '../components/print/PrintReceita'
 import { PrintTermo } from '../components/print/PrintTermo'
 import type { Prescription, ConsentTerm } from '../lib/api'
+import { AlertTriangle, Check, Printer, ShieldCheck } from 'lucide-react'
 
 type DocumentPayload = {
   documentType: 'RECEITA_MEDICA' | 'TERMO_DE_CONSENTIMENTO'
@@ -121,10 +122,10 @@ export function PublicDocumentView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-slate-800">
-        <div className="flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
-          <p className="text-sm font-semibold tracking-wide text-slate-500 animate-pulse">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 font-sans text-foreground">
+        <div className="flex flex-col items-center space-y-4" aria-busy="true">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-muted border-t-primary" aria-hidden="true"></div>
+          <p className="text-sm text-muted-foreground">
             Verificando e carregando assinatura digital...
           </p>
         </div>
@@ -134,18 +135,18 @@ export function PublicDocumentView() {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-slate-800">
-        <div className="max-w-md w-full bg-white border border-slate-200 p-8 rounded-xl shadow-sm text-center space-y-6">
-          <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto text-3xl">
-            ⚠
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 font-sans text-foreground">
+        <div role="alert" className="w-full max-w-md space-y-6 rounded-lg border border-border bg-card p-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full icon-danger">
+            <AlertTriangle className="h-6 w-6" aria-hidden="true" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-slate-800">Documento Inválido</h1>
-            <p className="text-sm text-slate-500 font-medium">
+            <h1 className="font-heading text-xl font-semibold tracking-[-0.02em] text-foreground">Documento Inválido</h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">
               {error || 'O link acessado é inválido ou o documento não está mais ativo.'}
             </p>
           </div>
-          <div className="text-xs text-slate-400 font-semibold border-t border-slate-100 pt-4">
+          <div className="border-t border-border pt-4 text-sm text-muted-foreground">
             Em caso de dúvidas, entre em contato com a clínica emitente.
           </div>
         </div>
@@ -154,35 +155,37 @@ export function PublicDocumentView() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-start p-4 md:p-8 select-none">
+    <div className="flex min-h-screen select-none flex-col items-center justify-start bg-background p-4 font-sans text-foreground md:p-8">
       {/* Barra de Ações Standalone - Ocultada na Impressão */}
-      <div className="w-full max-w-[21cm] bg-white border border-slate-200 p-4 rounded-xl shadow-sm mb-6 flex flex-col sm:flex-row justify-between items-center gap-4 print:hidden">
+      <div className="mb-6 flex w-full max-w-[21cm] flex-col items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 print:hidden sm:flex-row">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-600 text-lg font-bold">
-            ✓
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg icon-primary">
+            <Check className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="text-left">
-            <p className="text-xs text-emerald-600 font-bold uppercase tracking-wider flex items-center gap-1">
-              ✓ Documento Autenticado
+            <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Documento Autenticado
             </p>
-            <h2 className="text-sm font-bold text-slate-800 leading-tight">
+            <h2 className="mt-0.5 text-base font-semibold leading-tight text-foreground">
               {data.documentType === 'RECEITA_MEDICA' ? 'Receita Médica Veterinária' : 'Termo de Consentimento Livre'}
             </h2>
-            <p className="text-[10px] text-slate-400 font-medium leading-none mt-0.5">
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
               Documento válido e registrado digitalmente
             </p>
           </div>
         </div>
         <button
           onClick={handlePrint}
-          className="w-full sm:w-auto px-6 py-2.5 bg-slate-850 hover:bg-slate-900 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2"
+          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-input bg-card px-5 sm:w-auto text-sm font-semibold text-foreground hover:bg-accent transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
         >
-          🖨 Imprimir Documento
+          <Printer className="h-4 w-4" aria-hidden="true" />
+          Imprimir Documento
         </button>
       </div>
 
       {/* Conteúdo do Documento Reutilizando as Telas de Impressão */}
-      <div className="w-full max-w-[21cm] bg-white rounded-xl shadow-md overflow-hidden border border-slate-200 flex justify-center">
+      <div className="flex w-full max-w-[21cm] justify-center overflow-hidden rounded-lg border border-border bg-white">
         {data.documentType === 'RECEITA_MEDICA' ? (
           <PrintReceita prescription={data.document as Prescription} />
         ) : (
@@ -193,16 +196,16 @@ export function PublicDocumentView() {
       {data.documentType === 'TERMO_DE_CONSENTIMENTO' && (
         <div className="w-full max-w-[21cm] mt-6 print:hidden">
           {!data.document.tutorSigned ? (
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-              <h3 className="text-base font-bold text-slate-800 mb-2">Assinatura Eletrônica do Tutor</h3>
-              <p className="text-xs text-slate-500 mb-4 font-medium">
+            <div className="rounded-lg border border-border bg-card p-6">
+              <h3 className="mb-1.5 font-heading text-base font-semibold tracking-[-0.02em] text-foreground">Assinatura Eletrônica do Tutor</h3>
+              <p className="mb-5 text-sm leading-relaxed text-muted-foreground">
                 Por favor, preencha os dados abaixo para confirmar seu consentimento e registrar a assinatura eletrônica do documento.
               </p>
               
               <form onSubmit={handleTutorSign} className="space-y-4 text-left">
                 {submitError && (
-                  <div className="p-3 bg-rose-50 text-rose-600 rounded-lg text-xs font-semibold">
-                    ⚠ {submitError}
+                  <div role="alert" className="rounded-lg border alert-danger px-4 py-3 text-sm font-medium">
+                    {submitError}
                   </div>
                 )}
                 
@@ -212,16 +215,16 @@ export function PublicDocumentView() {
                     id="agree-checkbox"
                     checked={agreed}
                     onChange={(e) => setAgreed(e.target.checked)}
-                    className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-input accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
                   />
-                  <label htmlFor="agree-checkbox" className="text-xs font-semibold text-slate-700 leading-tight cursor-pointer select-none">
+                  <label htmlFor="agree-checkbox" className="cursor-pointer select-none text-sm font-medium leading-relaxed text-foreground">
                     Declaro que li e concordo com os termos descritos acima.
                   </label>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="tutor-name" className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="tutor-name" className="mb-1.5 block text-sm font-medium text-foreground">
                       Nome Completo
                     </label>
                     <input
@@ -231,11 +234,11 @@ export function PublicDocumentView() {
                       onChange={(e) => setTutorName(e.target.value)}
                       placeholder="Seu nome completo"
                       disabled={submitting}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                      className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30"
                     />
                   </div>
                   <div>
-                    <label htmlFor="tutor-cpf" className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="tutor-cpf" className="mb-1.5 block text-sm font-medium text-foreground">
                       CPF do Tutor
                     </label>
                     <input
@@ -245,7 +248,7 @@ export function PublicDocumentView() {
                       onChange={(e) => setTutorCpf(formatCpf(e.target.value))}
                       placeholder="000.000.000-00"
                       disabled={submitting}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-medium focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                      className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-150 ease-out-strong placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-ring/30"
                     />
                   </div>
                 </div>
@@ -253,33 +256,34 @@ export function PublicDocumentView() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-[transform,background-color,border-color,color] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 disabled:pointer-events-none disabled:opacity-50"
                 >
-                  {submitting ? 'Registrando Assinatura...' : '✓ Aceitar e Assinar Termo'}
+                  {!submitting && <Check className="h-4 w-4" aria-hidden="true" />}
+                  {submitting ? 'Registrando Assinatura...' : 'Aceitar e Assinar Termo'}
                 </button>
               </form>
             </div>
           ) : (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-5 shadow-sm text-left">
-              <div className="flex items-center gap-2.5 mb-2 text-emerald-700">
-                <span className="text-lg">✓</span>
-                <h3 className="text-sm font-bold">Termo Assinado Eletronicamente pelo Tutor</h3>
+            <div className="rounded-lg border alert-primary p-5 text-left">
+              <div className="mb-3 flex items-center gap-2.5 text-primary">
+                <Check className="h-5 w-5" aria-hidden="true" />
+                <h3 className="text-base font-semibold text-foreground">Termo Assinado Eletronicamente pelo Tutor</h3>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-emerald-800 font-medium">
+              <div className="grid grid-cols-1 gap-3 text-sm text-foreground md:grid-cols-2">
                 <div>
-                  <span className="font-bold text-emerald-900">Assinante:</span> {data.document.tutorSignatureName}
+                  <span className="font-semibold">Assinante:</span> {data.document.tutorSignatureName}
                 </div>
                 <div>
-                  <span className="font-bold text-emerald-900">CPF:</span> {data.document.tutorSignatureCpf}
+                  <span className="font-semibold">CPF:</span> {data.document.tutorSignatureCpf}
                 </div>
                 <div>
-                  <span className="font-bold text-emerald-900">Data/Hora:</span> {data.document.tutorSignedAt ? new Date(data.document.tutorSignedAt).toLocaleString('pt-BR') : ''}
+                  <span className="font-semibold">Data/Hora:</span> {data.document.tutorSignedAt ? new Date(data.document.tutorSignedAt).toLocaleString('pt-BR') : ''}
                 </div>
                 <div>
-                  <span className="font-bold text-emerald-900">Endereço IP:</span> {data.document.tutorSignatureIp}
+                  <span className="font-semibold">Endereço IP:</span> {data.document.tutorSignatureIp}
                 </div>
-                <div className="md:col-span-2 text-[10px] text-emerald-700 mt-1 font-semibold leading-normal break-all">
-                  <span className="font-bold text-emerald-800 uppercase tracking-wider">Dispositivo/Navegador:</span> {data.document.tutorSignatureUserAgent}
+                <div className="mt-1 break-all text-xs leading-relaxed text-muted-foreground md:col-span-2">
+                  <span className="font-semibold text-foreground">Dispositivo/Navegador:</span> {data.document.tutorSignatureUserAgent}
                 </div>
               </div>
             </div>

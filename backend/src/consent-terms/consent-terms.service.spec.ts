@@ -22,6 +22,7 @@ describe('ConsentTermsService', () => {
       findFirst: jest.fn(),
       findUnique: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
     },
   };
@@ -228,19 +229,48 @@ describe('ConsentTermsService', () => {
 
     it('successfully signs a consent term as tutor', async () => {
       const mockDoc = { id: 'term-1', documentHash: hash, status: DocumentStatus.SIGNED, tutorSigned: false };
-      mockPrisma.consentTerm.findUnique.mockResolvedValue(mockDoc);
-      mockPrisma.consentTerm.update.mockImplementation(({ data: updateData }) => ({
-        ...mockDoc,
-        ...updateData,
-      }));
+      mockPrisma.consentTerm.findUnique
+        .mockResolvedValueOnce(mockDoc)
+        .mockImplementation(({ select }) =>
+          Promise.resolve({
+            id: 'term-1',
+            tutorSigned: true,
+            tutorSignedAt: new Date(),
+            tutorSignatureName: data.name,
+            tutorSignatureCpf: data.cpf,
+            tutorSignatureIp: data.ip,
+            tutorSignatureUserAgent: data.userAgent,
+            _select: select,
+          }),
+        );
+      mockPrisma.consentTerm.updateMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.tutorSign(hash, data);
+      const result: any = await service.tutorSign(hash, data);
       expect(result.tutorSigned).toBe(true);
       expect(result.tutorSignatureName).toBe(data.name);
       expect(result.tutorSignatureCpf).toBe(data.cpf);
       expect(result.tutorSignatureIp).toBe(data.ip);
       expect(result.tutorSignatureUserAgent).toBe(data.userAgent);
       expect(result.tutorSignedAt).toBeInstanceOf(Date);
+      // Reivindicação atômica: só assina se ainda não assinado pelo tutor.
+      expect(mockPrisma.consentTerm.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: 'term-1', tutorSigned: false }),
+        }),
+      );
+      // Retorno público em whitelist: sem ids internos de vínculo.
+      expect(result._select).not.toHaveProperty('clinicId');
+      expect(result._select).not.toHaveProperty('clinicalRecordId');
+      expect(result._select).not.toHaveProperty('appointmentId');
+    });
+
+    it('throws BadRequestException if a concurrent tutor signature wins the claim', async () => {
+      mockPrisma.consentTerm.findUnique.mockResolvedValue({
+        id: 'term-1', documentHash: hash, status: DocumentStatus.SIGNED, tutorSigned: false,
+      });
+      mockPrisma.consentTerm.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.tutorSign(hash, data)).rejects.toThrow(BadRequestException);
     });
 
     it('throws NotFoundException if term does not exist', async () => {

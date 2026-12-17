@@ -20,62 +20,68 @@ export function NotificationTrendChart({ data }: NotificationTrendChartProps) {
   }
 
   return (
-    <div className="flex flex-col h-full justify-between space-y-4">
-      <div className="overflow-x-auto scrollbar-none pb-2">
-        <div className="flex items-end justify-between gap-[4px] h-48 pt-6 px-1 border-b border-border/50 relative min-w-[340px] sm:min-w-0">
+    <div className="flex h-full flex-col justify-between space-y-4">
+      <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+          Sucesso
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-destructive" aria-hidden="true" />
+          Falhas
+        </span>
+      </div>
+
+      <div className="overflow-x-auto pb-2">
+        <div className="relative flex h-48 min-w-[340px] items-end justify-between gap-1 border-b border-border px-1 pt-6 sm:min-w-0">
           {data.map((item) => {
             const total = item.sent + item.failed
             const percentageTotal = (total / maxTotal) * 100
-            
+
             const sentPercentage = total > 0 ? (item.sent / total) * 100 : 0
             const failedPercentage = total > 0 ? (item.failed / total) * 100 : 0
-            
+
             return (
-              <div 
-                key={item.date} 
-                className="group relative flex-1 min-w-[6px] sm:min-w-0 flex flex-col items-center h-full justify-end cursor-pointer"
+              <div
+                key={item.date}
+                className="group relative flex h-full min-w-[6px] flex-1 flex-col items-center justify-end sm:min-w-0"
+                title={`${formatDate(item.date)}: Sucesso: ${item.sent}, Falhas: ${item.failed}`}
               >
-                {/* Tooltip */}
-                <div className="absolute bottom-full mb-2 hidden group-hover:flex flex-col items-center z-10 animate-in fade-in-0 slide-in-from-bottom-2 duration-150">
-                  <div className="bg-popover text-popover-foreground text-[10px] font-semibold px-2.5 py-1.5 rounded-lg border border-border shadow-md whitespace-nowrap space-y-1">
-                    <div className="text-muted-foreground border-b border-border/50 pb-0.5 mb-1 text-center font-bold">
+                <div className="absolute bottom-full z-10 mb-2 hidden flex-col items-center group-hover:flex">
+                  <div className="space-y-1 whitespace-nowrap rounded-md border border-border bg-popover px-2.5 py-1.5 text-[11px] font-medium text-popover-foreground">
+                    <div className="mb-1 border-b border-border pb-0.5 text-center font-semibold tabular-nums">
                       {formatDate(item.date)}
                     </div>
-                    <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      <span>Sucesso: {item.sent}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                      <span className="tabular-nums">Sucesso: {item.sent}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                      <span>Falhas: {item.failed}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-destructive" aria-hidden="true" />
+                      <span className="tabular-nums">Falhas: {item.failed}</span>
                     </div>
                   </div>
-                  <div className="w-1.5 h-1.5 bg-popover border-r border-b border-border rotate-45 -mt-1 shadow-sm" />
+                  <div className="-mt-1 h-1.5 w-1.5 rotate-45 border-b border-r border-border bg-popover" />
                 </div>
 
-                {/* Stacked Bar Container */}
-                <div 
-                  className="w-full rounded-t-[3px] transition-all duration-300 relative overflow-hidden flex flex-col justify-end"
+                <div
+                  className="relative flex w-full flex-col justify-end overflow-hidden rounded-t-[3px] transition-[height] duration-150 ease-out-strong"
                   style={{ height: `${percentageTotal}%` }}
                 >
-                  {/* Failed Portion */}
                   {item.failed > 0 && (
-                    <div 
-                      className="w-full bg-rose-500/75 group-hover:bg-rose-500 transition-colors"
+                    <div
+                      className="w-full bg-red-700 transition-colors duration-150 group-hover:bg-red-800"
                       style={{ height: `${failedPercentage}%` }}
                     />
                   )}
-                  {/* Sent Portion */}
                   {item.sent > 0 && (
-                    <div 
-                      className="w-full bg-emerald-500/50 group-hover:bg-emerald-500 transition-colors"
+                    <div
+                      className="w-full bg-teal-700 transition-colors duration-150 group-hover:bg-teal-800"
                       style={{ height: `${sentPercentage}%` }}
                     />
                   )}
-                  
-                  {/* Thin base indicator for days with zero messages */}
                   {total === 0 && (
-                    <div className="w-full h-[2px] bg-secondary hover:bg-muted-foreground/20" />
+                    <div className="h-[2px] w-full bg-slate-200 group-hover:bg-slate-400" />
                   )}
                 </div>
               </div>
@@ -83,9 +89,8 @@ export function NotificationTrendChart({ data }: NotificationTrendChartProps) {
           })}
         </div>
       </div>
-      
-      {/* Date Labels */}
-      <div className="flex justify-between text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-1 select-none">
+
+      <div className="flex select-none justify-between px-1 text-[11px] font-medium text-muted-foreground tabular-nums">
         <span>Início ({data[0] ? formatDate(data[0].date) : ''})</span>
         <span>Meio ({data[15] ? formatDate(data[15].date) : ''})</span>
         <span>Fim ({data[data.length - 1] ? formatDate(data[data.length - 1].date) : ''})</span>
@@ -93,4 +98,3 @@ export function NotificationTrendChart({ data }: NotificationTrendChartProps) {
     </div>
   )
 }
-
