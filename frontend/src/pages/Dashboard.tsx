@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   ArrowRight,
+  BarChart3,
   CalendarDays,
   CheckCircle2,
   Clock,
@@ -234,8 +235,53 @@ export function Dashboard() {
           appointment.status === 'SCHEDULED' &&
           dateKeyInTimezone(appointmentDate(appointment), preferences) > todayKey,
       )
-      .slice(0, 3)
-    return { today, next, upcoming, awaitingOutcome, completedToday, overdueVaccines, pending, todayKey }
+      .slice(0, 5)
+
+    // Indicadores do mês e gráfico da semana derivados da MESMA lista de
+    // consultas já carregada (GET /appointments traz a clínica inteira,
+    // sem paginação) — nenhum endpoint novo, nenhum número inventado.
+    // Canceladas ficam fora das contagens de movimento.
+    const monthKey = todayKey.slice(0, 7)
+    const active = sorted.filter((appointment) => appointment.status !== 'CANCELLED')
+    const monthAppointments = active.filter(
+      (appointment) => dateKeyInTimezone(appointmentDate(appointment), preferences).startsWith(monthKey),
+    ).length
+    const last7Days = Array.from({ length: 7 }, (_, index) => {
+      const dayDate = new Date(now.getTime() - (6 - index) * 86400000)
+      const key = dateKeyInTimezone(dayDate, preferences)
+      return {
+        key,
+        isToday: key === todayKey,
+        label: new Intl.DateTimeFormat('pt-BR', {
+          timeZone: preferences.timezone,
+          weekday: 'short',
+        }).format(dayDate),
+        count: active.filter(
+          (appointment) => dateKeyInTimezone(appointmentDate(appointment), preferences) === key,
+        ).length,
+      }
+    })
+    const last7Total = last7Days.reduce((sum, day) => sum + day.count, 0)
+    const vaccinesNext30 = (vaccines ?? []).filter((vaccine) => {
+      const days = diffDayKeys(todayKey, dateKeyInTimezone(vaccine.targetDate, preferences))
+      return days >= 0 && days <= 30
+    }).length
+
+    return {
+      today,
+      next,
+      upcoming,
+      awaitingOutcome,
+      completedToday,
+      overdueVaccines,
+      dueSoonVaccines,
+      pending,
+      todayKey,
+      monthAppointments,
+      last7Days,
+      last7Total,
+      vaccinesNext30,
+    }
   }, [appointments, vaccines, preferences, now])
 
   const isNewClinic =
@@ -318,6 +364,74 @@ export function Dashboard() {
             </Button>
           )}
         </div>
+      )}
+
+      {!isNewClinic && (
+        <section aria-label="Indicadores do mês" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            {
+              to: '/appointments',
+              icon: CalendarDays,
+              label: 'Consultas este mês',
+              value: appointments === null || error ? null : derived.monthAppointments,
+              detail:
+                appointments === null || error
+                  ? 'Agenda indisponível agora.'
+                  : derived.today.length === 0
+                    ? 'Nenhuma consulta hoje.'
+                    : `${derived.today.length} hoje · ${derived.completedToday} concluída${derived.completedToday === 1 ? '' : 's'}`,
+            },
+            {
+              to: '/pets',
+              icon: PawPrint,
+              label: 'Pacientes cadastrados',
+              value: stats ? stats.totalPets : null,
+              detail: 'Animais com ficha na clínica.',
+            },
+            {
+              to: '/clients',
+              icon: Users,
+              label: 'Clientes cadastrados',
+              value: stats ? stats.totalClients : null,
+              detail: 'Tutores com cadastro ativo.',
+            },
+            {
+              to: '/vaccines',
+              icon: Syringe,
+              label: 'Vacinas vencidas',
+              value: vaccines === null ? null : derived.overdueVaccines.length,
+              detail:
+                vaccines === null
+                  ? 'Pendências indisponíveis agora.'
+                  : derived.overdueVaccines.length === 0
+                    ? derived.dueSoonVaccines.length > 0
+                      ? `${derived.dueSoonVaccines.length} vencendo em até 7 dias.`
+                      : 'Nenhuma vencida no momento.'
+                    : `${derived.vaccinesNext30} com dose nos próximos 30 dias.`,
+            },
+          ].map((tile) => (
+            <Link
+              key={tile.label}
+              to={tile.to}
+              className={`rounded-lg border border-border bg-card px-4 py-3.5 ${rowLinkClass}`}
+            >
+              <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <tile.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {tile.label}
+              </span>
+              {isLoading ? (
+                <Skeleton className="mt-2 h-8 w-16 rounded bg-muted" aria-hidden="true" />
+              ) : (
+                <span className="mt-1 block text-2xl font-semibold tabular-nums tracking-tight text-foreground">
+                  {tile.value === null ? '—' : tile.value.toLocaleString('pt-BR')}
+                </span>
+              )}
+              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                {isLoading ? 'Carregando…' : tile.detail}
+              </span>
+            </Link>
+          ))}
+        </section>
       )}
 
       {isNewClinic ? (
@@ -490,14 +604,89 @@ export function Dashboard() {
             </CardContent>
           </Card>
 
-          {!isLoading && !error && derived.upcoming.length > 0 && (
+          <Card>
+            <CardHeader className="border-b border-border pb-4">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+                <BarChart3 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                Consultas nos últimos 7 dias
+              </CardTitle>
+              <CardDescription className="mt-1 text-xs">
+                {isLoading
+                  ? 'Carregando o movimento da semana…'
+                  : error || appointments === null
+                    ? 'Não foi possível carregar.'
+                    : `${derived.last7Total} consulta${derived.last7Total === 1 ? '' : 's'} no período (sem canceladas).`}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="px-5 py-4">
+              {isLoading ? (
+                <div className="flex h-36 items-end gap-3" aria-hidden="true">
+                  {[40, 65, 30, 80, 55, 70, 45].map((height, index) => (
+                    <Skeleton key={index} className="flex-1 rounded-t bg-muted" style={{ height: `${height}%` }} />
+                  ))}
+                </div>
+              ) : error || appointments === null ? (
+                <p className="py-6 text-sm leading-relaxed text-muted-foreground">
+                  O movimento da semana não pôde ser carregado agora.
+                </p>
+              ) : (
+                <div
+                  role="img"
+                  aria-label={`Consultas por dia nos últimos 7 dias: ${derived.last7Days.map((day) => `${day.label} ${day.count}`).join(', ')}`}
+                >
+                  <div className="flex h-36 items-end gap-2 sm:gap-3">
+                    {derived.last7Days.map((day) => {
+                      const max = Math.max(1, ...derived.last7Days.map((d) => d.count))
+                      const pct = day.count === 0 ? 0 : Math.max(8, Math.round((day.count / max) * 100))
+                      return (
+                        <div key={day.key} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                          <span className="text-xs font-semibold tabular-nums text-foreground">{day.count}</span>
+                          <div className="flex h-24 w-full items-end justify-center">
+                            <div
+                              className={`w-full max-w-10 rounded-t ${day.isToday ? 'bg-primary' : day.count === 0 ? 'bg-muted' : 'bg-primary/50'}`}
+                              style={{ height: day.count === 0 ? '4px' : `${pct}%` }}
+                            />
+                          </div>
+                          <span
+                            className={`text-xs ${day.isToday ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
+                          >
+                            {day.label.replace('.', '')}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                    Contagem por dia da consulta agendada, a partir da agenda da clínica.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {!isLoading && !error && (
             <Card>
               <CardHeader className="border-b border-border pb-4">
                 <CardTitle className="text-base font-semibold tracking-tight text-foreground">
                   Próximos dias
                 </CardTitle>
+                <CardDescription className="mt-1 text-xs">
+                  Consultas já agendadas depois de hoje.
+                </CardDescription>
               </CardHeader>
               <CardContent className="px-2 py-1 sm:px-3">
+                {derived.upcoming.length === 0 ? (
+                  <div className="px-3 py-6">
+                    <p className="text-sm font-semibold text-foreground">Nada agendado para os próximos dias</p>
+                    <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
+                      Assim que uma consulta for agendada, ela aparece aqui com dia e horário.
+                    </p>
+                    <Button onClick={() => navigate('/appointments')} variant="outline" className="mt-4 h-10 gap-2">
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Agendar consulta
+                    </Button>
+                  </div>
+                ) : (
                 <ul className="divide-y divide-border">
                   {derived.upcoming.map((appointment) => {
                     const when = appointmentDate(appointment)
@@ -537,6 +726,7 @@ export function Dashboard() {
                     )
                   })}
                 </ul>
+                )}
               </CardContent>
             </Card>
           )}
@@ -652,32 +842,44 @@ export function Dashboard() {
       )}
 
       {!isNewClinic && (
-        <footer className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-4 text-sm text-muted-foreground">
-          {isLoading ? (
-            <Skeleton className="h-4 w-72 rounded bg-muted" />
-          ) : (
-            <>
-              <span className="tabular-nums">
-                <strong className="font-semibold text-foreground">{stats ? stats.totalPets.toLocaleString('pt-BR') : '—'}</strong> pacientes
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                <strong className="font-semibold text-foreground">{stats ? stats.totalClients.toLocaleString('pt-BR') : '—'}</strong> clientes
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                <strong className="font-semibold text-foreground">{stats ? stats.totalAppointments.toLocaleString('pt-BR') : '—'}</strong> consultas registradas
-              </span>
+        <section aria-label="Atalhos" className="border-t border-border pt-5">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">Atalhos</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {[
+              { to: '/appointments', icon: CalendarDays, label: 'Agenda completa' },
+              { to: '/vaccines', icon: Syringe, label: 'Vacinas e lembretes' },
+              { to: '/pets', icon: PawPrint, label: 'Pacientes' },
+              { to: '/clients', icon: Users, label: 'Clientes' },
+              { to: '/analytics', icon: BarChart3, label: 'Relatórios' },
+            ].map((shortcut) => (
               <Link
-                to="/analytics"
-                className="ml-auto inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                key={shortcut.to}
+                to={shortcut.to}
+                className={`inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground ${rowLinkClass}`}
               >
-                Ver relatórios
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <shortcut.icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                {shortcut.label}
+                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               </Link>
-            </>
-          )}
-        </footer>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {isLoading ? (
+              <Skeleton className="h-3 w-64 rounded bg-muted" aria-hidden="true" />
+            ) : (
+              <>
+                <span className="tabular-nums">
+                  {stats ? stats.totalAppointments.toLocaleString('pt-BR') : '—'} consultas registradas no histórico da clínica.
+                </span>{' '}
+                Totais detalhados ficam em{' '}
+                <Link to="/analytics" className="font-medium text-primary underline-offset-4 hover:underline">
+                  Relatórios
+                </Link>
+                .
+              </>
+            )}
+          </p>
+        </section>
       )}
     </div>
   )
