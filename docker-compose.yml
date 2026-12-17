@@ -29,6 +29,10 @@ services:
       dockerfile: Dockerfile
     container_name: vetos_backend
     restart: always
+    environment:
+      - NODE_OPTIONS=--max-old-space-size=2048
+    volumes:
+      - backend_uploads:/app/uploads
     env_file:
       - .env
     depends_on:
@@ -53,6 +57,7 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  backend_uploads:
 
 networks:
   vetos_internal:
