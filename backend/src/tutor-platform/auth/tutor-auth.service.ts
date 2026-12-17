@@ -150,7 +150,14 @@ export class TutorAuthService {
    *
    * Segurança: nenhum parâmetro é aceito — o tutor é designado aqui no
    * servidor (DEMO_TUTOR_EMAIL, padrão o tutor do seed demo) e só emite
-   * sessão se essa identidade existir E tiver cliente com pet cadastrado.
+   * sessão se existir cliente com esse e-mail exato (principal ou
+   * alternativo, sem diferenciar caixa) e pet cadastrado.
+   *
+   * Bancos criados antes do portal podem ter o Client demo sem
+   * TutorIdentity vinculada. Nesse caso, espelhamos o provisionamento do
+   * magic link: criamos a identidade do e-mail designado e vinculamos só
+   * clientes ainda sem identidade. Cliente já vinculado a outra identidade
+   * nunca é "roubado" por este endpoint.
    * Não gera magic link reutilizável nem toca no fluxo real de acesso;
    * a sessão emitida é a mesma do portal (access 15 min + refresh rotativo),
    * escopada aos pets desse tutor pelo guard, que deriva o escopo do banco.
@@ -160,19 +167,49 @@ export class TutorAuthService {
       .trim()
       .toLowerCase();
 
-    const tutorIdentity = await this.prisma.tutorIdentity.findUnique({
-      where: { primaryEmail: demoEmail },
-    });
-    if (!tutorIdentity) {
-      throw new NotFoundException('Demonstração do tutor indisponível.');
-    }
-
     const clientsWithPets = await this.prisma.client.findMany({
-      where: { tutorIdentityId: tutorIdentity.id, pets: { some: {} } },
-      select: { id: true },
+      where: {
+        pets: { some: {} },
+        OR: [
+          { email: { equals: demoEmail, mode: 'insensitive' } },
+          { emailAlt: { equals: demoEmail, mode: 'insensitive' } },
+        ],
+      },
+      select: { id: true, name: true, tutorIdentityId: true },
+      orderBy: { createdAt: 'asc' },
     });
     if (clientsWithPets.length === 0) {
       throw new NotFoundException('Demonstração do tutor indisponível.');
+    }
+
+    let tutorIdentity = await this.prisma.tutorIdentity.findUnique({
+      where: { primaryEmail: demoEmail },
+    });
+
+    const linkableClients = clientsWithPets.filter(
+      (client) => !client.tutorIdentityId || client.tutorIdentityId === tutorIdentity?.id,
+    );
+    if (linkableClients.length === 0) {
+      throw new NotFoundException('Demonstração do tutor indisponível.');
+    }
+
+    if (!tutorIdentity) {
+      tutorIdentity = await this.prisma.tutorIdentity.create({
+        data: {
+          publicId: `ttr_${crypto.randomBytes(8).toString('hex')}`,
+          name: linkableClients[0].name,
+          primaryEmail: demoEmail,
+        },
+      });
+    }
+
+    for (const client of linkableClients) {
+      if (!client.tutorIdentityId) {
+        await this.prisma.client.update({
+          where: { id: client.id },
+          data: { tutorIdentityId: tutorIdentity.id },
+        });
+      }
     }
 
     return this.createTutorSession(tutorIdentity.id, tutorIdentity.publicId);

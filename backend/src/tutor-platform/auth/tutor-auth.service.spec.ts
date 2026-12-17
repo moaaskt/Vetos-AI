@@ -223,16 +223,30 @@ describe('TutorAuthService', () => {
     it('emite sessão só do tutor demo designado, com pets, sem parâmetro de escolha', async () => {
       prisma.tutorIdentity.findUnique.mockResolvedValue(identity);
       prisma.client.findMany
-        .mockResolvedValueOnce([{ id: 'client-demo' }]) // clientes com pets
+        .mockResolvedValueOnce([
+          { id: 'client-demo', name: 'João Silva', tutorIdentityId: 'identity-demo' },
+        ]) // cliente designado com pets
         .mockResolvedValueOnce([
           { id: 'client-demo', clinicId: 'clinic-alfa', pets: [{ id: 'pet-max' }, { id: 'pet-luna' }] },
         ]); // escopo da sessão
 
       const result = await service.createDemoSession();
 
+      expect(prisma.client.findMany).toHaveBeenNthCalledWith(1, {
+        where: {
+          pets: { some: {} },
+          OR: [
+            { email: { equals: 'joao.silva@demo.com', mode: 'insensitive' } },
+            { emailAlt: { equals: 'joao.silva@demo.com', mode: 'insensitive' } },
+          ],
+        },
+        select: { id: true, name: true, tutorIdentityId: true },
+        orderBy: { createdAt: 'asc' },
+      });
       expect(prisma.tutorIdentity.findUnique).toHaveBeenCalledWith({
         where: { primaryEmail: 'joao.silva@demo.com' },
       });
+      expect(prisma.client.update).not.toHaveBeenCalled();
       expect(result.tutor).toEqual({ id: 'identity-demo', publicId: 'TUT-DEMO' });
       expect(result.accessToken).toBeTruthy();
       expect(result.refreshToken).toBeTruthy();
@@ -241,13 +255,64 @@ describe('TutorAuthService', () => {
       expect(notifications.enqueueNotification).not.toHaveBeenCalled();
     });
 
-    it('recusa quando o tutor demo não existe ou não tem pet cadastrado', async () => {
+    it('cria e vincula a identidade quando produção só tem o Client demo com pets', async () => {
       prisma.tutorIdentity.findUnique.mockResolvedValue(null);
+      prisma.tutorIdentity.create.mockResolvedValue(identity);
+      prisma.client.findMany
+        .mockResolvedValueOnce([
+          { id: 'client-demo', name: 'João Silva', tutorIdentityId: null },
+        ])
+        .mockResolvedValueOnce([
+          { id: 'client-demo', clinicId: 'clinic-alfa', pets: [{ id: 'pet-max' }] },
+        ]);
+
+      const result = await service.createDemoSession();
+
+      expect(prisma.tutorIdentity.create).toHaveBeenCalledWith({
+        data: {
+          publicId: expect.stringMatching(/^ttr_[a-f0-9]{16}$/),
+          name: 'João Silva',
+          primaryEmail: 'joao.silva@demo.com',
+        },
+      });
+      expect(prisma.client.update).toHaveBeenCalledWith({
+        where: { id: 'client-demo' },
+        data: { tutorIdentityId: 'identity-demo' },
+      });
+      expect(result.tutor).toEqual({ id: 'identity-demo', publicId: 'TUT-DEMO' });
+    });
+
+    it('vincula cliente sem identidade à identidade demo já existente', async () => {
+      prisma.tutorIdentity.findUnique.mockResolvedValue(identity);
+      prisma.client.findMany
+        .mockResolvedValueOnce([
+          { id: 'client-demo', name: 'João Silva', tutorIdentityId: null },
+        ])
+        .mockResolvedValueOnce([
+          { id: 'client-demo', clinicId: 'clinic-alfa', pets: [{ id: 'pet-luna' }] },
+        ]);
+
+      await service.createDemoSession();
+
+      expect(prisma.tutorIdentity.create).not.toHaveBeenCalled();
+      expect(prisma.client.update).toHaveBeenCalledWith({
+        where: { id: 'client-demo' },
+        data: { tutorIdentityId: 'identity-demo' },
+      });
+    });
+
+    it('recusa sem cliente designado com pet e nunca rouba cliente de outra identidade', async () => {
+      prisma.client.findMany.mockResolvedValueOnce([]);
       await expect(service.createDemoSession()).rejects.toThrow(NotFoundException);
 
       prisma.tutorIdentity.findUnique.mockResolvedValue(identity);
-      prisma.client.findMany.mockResolvedValue([]);
+      prisma.client.findMany.mockResolvedValueOnce([
+        { id: 'client-demo', name: 'João Silva', tutorIdentityId: 'outra-identidade' },
+      ]);
       await expect(service.createDemoSession()).rejects.toThrow(NotFoundException);
+
+      expect(prisma.tutorIdentity.create).not.toHaveBeenCalled();
+      expect(prisma.client.update).not.toHaveBeenCalled();
       expect(prisma.tutorSession.create).not.toHaveBeenCalled();
     });
   });
