@@ -25,7 +25,9 @@ jest.mock('groq-sdk', () => {
             if (params.messages[0]?.content === 'TRIGGER_ERROR') {
               throw new Error('Groq rate limit exceeded');
             }
+            (global as any).__lastGroqParams = params;
             return {
+              usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 },
               choices: [
                 {
                   message: {
@@ -54,7 +56,9 @@ describe('GroqService', () => {
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn().mockReturnValue('gsk_global_mock_key'),
+            get: jest.fn((key: string) =>
+              key === 'GROQ_API_KEY' ? 'gsk_global_mock_key' : undefined,
+            ),
           },
         },
         {
@@ -62,6 +66,10 @@ describe('GroqService', () => {
           useValue: {
             notificationConfig: {
               findUnique: jest.fn(),
+            },
+            aiUsageLog: {
+              count: jest.fn().mockResolvedValue(0),
+              create: jest.fn().mockResolvedValue({}),
             },
           },
         },
@@ -140,8 +148,67 @@ describe('GroqService', () => {
       expect(response).toBeNull();
     });
 
+    it('usa gpt-oss-120b por padrão com folga de max_tokens pro raciocínio', async () => {
+      await service.chatCompletion({
+        messages: [{ role: 'user', content: 'Avaliar sintomas' }],
+        maxTokens: 300,
+      });
+      const params = (global as any).__lastGroqParams;
+      expect(params.model).toBe('openai/gpt-oss-120b');
+      expect(params.max_tokens).toBe(3000);
+    });
+
+    it('tier light usa gpt-oss-20b e registra auditoria de uso', async () => {
+      await service.chatCompletion(
+        { messages: [{ role: 'user', content: 'Mensagem curta' }], tier: 'light', maxTokens: 300 },
+        'clinic-123',
+      );
+      const params = (global as any).__lastGroqParams;
+      expect(params.model).toBe('openai/gpt-oss-20b');
+      expect(params.max_tokens).toBe(1024);
+      expect((prismaService as any).aiUsageLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            clinicId: 'clinic-123',
+            model: 'openai/gpt-oss-20b',
+            tier: 'light',
+            status: 'SUCCESS',
+            totalTokens: 30,
+          }),
+        }),
+      );
+    });
+
+    it('modelo vem da configuração central (env) quando definida', async () => {
+      (configService.get as jest.Mock).mockImplementation((key: string) =>
+        key === 'GROQ_API_KEY'
+          ? 'gsk_global_mock_key'
+          : key === 'GROQ_MODEL_PRIMARY'
+            ? 'openai/gpt-oss-20b'
+            : undefined,
+      );
+      await service.chatCompletion({
+        messages: [{ role: 'user', content: 'Avaliar sintomas' }],
+      });
+      expect((global as any).__lastGroqParams.model).toBe('openai/gpt-oss-20b');
+    });
+
+    it('teto diário por clínica bloqueia a chamada e audita DAILY_LIMIT', async () => {
+      (prismaService as any).aiUsageLog.count.mockResolvedValue(200);
+      const response = await service.chatCompletion(
+        { messages: [{ role: 'user', content: 'Avaliar sintomas' }] },
+        'clinic-123',
+      );
+      expect(response).toBeNull();
+      expect((prismaService as any).aiUsageLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'DAILY_LIMIT' }),
+        }),
+      );
+    });
+
     it('deve retornar null se nenhuma chave estiver disponível', async () => {
-      configService.get.mockReturnValue(undefined as any);
+      (configService.get as jest.Mock).mockReturnValue(undefined);
       (prismaService.notificationConfig.findUnique as jest.Mock).mockResolvedValue(null);
 
       const response = await service.chatCompletion({

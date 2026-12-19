@@ -151,7 +151,7 @@ DIRETRIZES:
 
     const rawResponse = await this.groqService.chatCompletion(
       {
-        model: 'llama-3.1-70b-versatile',
+        tier: 'light',
         messages: [
           { role: 'system', content: systemPrompt },
           {
@@ -160,7 +160,7 @@ DIRETRIZES:
           },
         ],
         temperature: 0.6,
-        maxTokens: 300,
+        maxTokens: 1024,
       },
       clinicId,
     );
