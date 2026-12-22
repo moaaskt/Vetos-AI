@@ -31,7 +31,6 @@ Plataforma completa de gestão clínica e hospitalar veterinária com isolamento
 
 | Perfil / Papel | E-mail de Acesso | Senha Padrão | Escopo & Permissões |
 | :--- | :--- | :--- | :--- |
-| **Super Admin** | `superadmin@vetos.ai` | `Senha123!` | Visão global da plataforma, governança de tenants e impersonação. |
 | **Admin da Clínica** | `admin@alfa.com` | `Senha123!` | Gestão completa da Clínica Alfa (Prontuários, Agenda, Equipe, Configurações). |
 | **Equipe / Staff** | `staff@alfa.com` | `Senha123!` | Acesso operacional da Clínica Alfa (Atendimentos, Vacinas e Consultas). |
 | **Clínica Isolada (Beta)**| `admin@beta.com` | `Senha123!` | Gestão do Hospital Veterinário Beta (Demonstração do isolamento de dados). |

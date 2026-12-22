@@ -9,6 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { JwtService } from '@nestjs/jwt';
 import * as crypto from 'crypto';
+import { requiredSecret } from '../../common/required-secret';
 
 function escapeHtml(value: string): string {
   return value
@@ -328,7 +329,7 @@ export class TutorAuthService {
     const allowedPetIds = clients.flatMap((c) => c.pets.map((p) => p.id));
 
     // 2. Gerar Access Token JWT (curto)
-    const jwtSecret = process.env.TUTOR_JWT_SECRET || 'super-secret-tutor-dev-key';
+    const jwtSecret = requiredSecret('TUTOR_JWT_SECRET');
     const payload = {
       sub: tutorIdentityId,
       tutorIdentityId,
