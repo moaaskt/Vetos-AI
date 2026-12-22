@@ -5,13 +5,14 @@ import { UsersModule } from '../users/users.module';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtStrategy } from './jwt.strategy';
+import { requiredSecret } from '../common/required-secret';
 
 @Module({
   imports: [
     UsersModule,
     PassportModule,
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'super-secret-dev-key',
+      secret: requiredSecret('JWT_SECRET'),
       signOptions: { expiresIn: '1d' },
     }),
   ],

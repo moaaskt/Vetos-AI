@@ -134,13 +134,14 @@ Por favor, forneça as hipóteses diagnósticas CID-V, exames sugeridos e condut
     // 4. Chamada resiliente ao Groq
     const rawResponse = await this.groqService.chatCompletion(
       {
-        model: 'llama-3.1-70b-versatile',
+        tier: 'primary',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
         ],
         responseFormat: { type: 'json_object' },
         temperature: 0.2,
+        maxTokens: 3000,
       },
       clinicId,
     );

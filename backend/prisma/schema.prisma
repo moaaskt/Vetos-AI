@@ -591,3 +591,21 @@ enum PreferredChannel {
   BOTH
 }
 
+
+/// Auditoria/contador de uso de IA por clínica (Phase 19, wave 0).
+/// clinicId sem FK de propósito: registro de auditoria sobrevive à clínica
+/// e aceita chamadas sem clínica (fallback central).
+model AiUsageLog {
+  id               String   @id @default(uuid())
+  clinicId         String?
+  model            String
+  tier             String   @default("primary")
+  status           String
+  promptTokens     Int?
+  completionTokens Int?
+  totalTokens      Int?
+  latencyMs        Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  @@index([clinicId, createdAt])
+}

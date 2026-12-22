@@ -5,7 +5,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: vetos
-      POSTGRES_PASSWORD: vetospassword
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env antes de subir a stack}
       POSTGRES_DB: vetos
     ports:
       - "127.0.0.1:5432:5432"

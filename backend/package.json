@@ -95,7 +95,10 @@
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/test-env.ts"
+    ]
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
