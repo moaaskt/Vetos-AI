@@ -1,6 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { requiredSecret } from '../../../common/required-secret';
 
 @Injectable()
 export class TutorPortalAuthGuard implements CanActivate {
@@ -21,7 +22,7 @@ export class TutorPortalAuthGuard implements CanActivate {
 
     let payload: any;
     try {
-      const secret = process.env.TUTOR_JWT_SECRET || 'super-secret-tutor-dev-key';
+      const secret = requiredSecret('TUTOR_JWT_SECRET');
       payload = await this.jwtService.verifyAsync(token, { secret });
     } catch {
       throw new UnauthorizedException('Sessão expirada ou token de tutor inválido.');

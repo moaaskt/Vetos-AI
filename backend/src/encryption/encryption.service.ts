@@ -70,6 +70,13 @@ export class EncryptionService {
     const configuredKey = process.env.ENCRYPTION_KEY;
 
     if (!configuredKey) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error(
+          'ENCRYPTION_KEY não definida em produção. Defina ENCRYPTION_KEY no .env ' +
+            'antes de subir o backend: sem ela, dados cifrados (ex.: chaves de IA ' +
+            'das clínicas) ficam ilegíveis a cada reinício.',
+        );
+      }
       this.logger.warn(
         'ENCRYPTION_KEY is not set. Using an ephemeral local development key.',
       );

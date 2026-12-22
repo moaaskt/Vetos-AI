@@ -4,7 +4,20 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
-  const hashedPassword = await bcrypt.hash('Senha123!', 10);
+  // Senha do SuperAdmin vem do ambiente, nunca do código: sem
+  // SUPERADMIN_PASSWORD definida (ou com placeholder), o seed para aqui
+  // em vez de criar/manter uma conta global com senha conhecida.
+  const superAdminPassword = process.env.SUPERADMIN_PASSWORD?.trim();
+  if (
+    !superAdminPassword ||
+    superAdminPassword.toLowerCase().startsWith('troque-')
+  ) {
+    throw new Error(
+      'SUPERADMIN_PASSWORD não definida (ou ainda com placeholder). ' +
+        'Defina SUPERADMIN_PASSWORD no .env antes de rodar o seed de produção.',
+    );
+  }
+  const hashedPassword = await bcrypt.hash(superAdminPassword, 10);
 
   // 1. Garante a existência dos Planos SaaS (Starter, Professional, Enterprise)
   await prisma.plan.upsert({
@@ -48,6 +61,9 @@ async function main() {
     where: { email: 'superadmin@vetos.ai' },
     update: {
       role: Role.SUPERADMIN,
+      // Rotaciona a senha a cada execução: rodar o seed com uma
+      // SUPERADMIN_PASSWORD nova troca a senha da conta existente.
+      password: hashedPassword,
     },
     create: {
       email: 'superadmin@vetos.ai',
